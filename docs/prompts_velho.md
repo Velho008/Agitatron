@@ -289,3 +289,60 @@ faz o commit e joga na main
 - [x] `.env` não versionado (segurança de credenciais confirmada).
 - [x] `npm run typecheck` aprovado sem erros.
 - [x] Commit e push concluídos na branch `main`.
+
+
+---
+
+## Prompt #09 — Diagnóstico e Correção de Fallback para Motor Offline com `GEMINI_API_KEY` no `.env`
+
+- **Data / Hora:** 2026-12-12 14:38
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Investigar e corrigir o motivo pelo qual a interface no navegador utilizou o Motor Offline mesmo com a `GEMINI_API_KEY` válida configurada no `.env`.
+
+### Prompt Utilizado
+```text
+rodei o site aqui e ele usou o motor offline, mesmo tendo a chave do gemini na .env, resolva isso
+```
+
+### Resposta da IA (Resumo)
+- Diagnosticou a causa exata via benchmark direto na API do Gemini:
+  - `gemini-3.8-flash` estava retornando `HTTP 503` (alta demanda temporária) ou excedendo o timeout anterior de 12s, fazendo o endpoint cair no fallback offline.
+  - `gemini-3.5-flash-lite` respondeu em **~615ms** com `HTTP 200` estável.
+- Atualizou `src/app/api/ai/route.ts` para priorizar **`gemini-3.5-flash-lite`** como modelo primário (com `gemini-3.8-flash` como fallback), aumentar o timeout para `20s`, remover aspas acidentais da chave do `.env`, aceitar JSON retornado como objeto ou array de 1 item e logar diagnósticos no servidor caso haja falha.
+- Adicionou o selo **`Gemini AI` / `Motor Offline`** também no cabeçalho do painel de revisão (`src/components/AITaskReviewPanel.tsx`) para feedback imediato antes mesmo da confirmação.
+- Reiniciou `npm run dev` (carregando `.env`) e validou ao vivo em `POST http://localhost:3000/api/ai`: respondeu em **1,8s** com `fonteIA: "gemini"`, 2 tarefas distintas criadas e atualização de tarefa existente.
+
+### Artefatos Criados ou Modificados
+- `src/app/api/ai/route.ts` — Prioridade para `gemini-3.5-flash-lite`, timeout `20s`, parsing tolerante a array e logs de diagnóstico.
+- `src/components/AITaskReviewPanel.tsx` — Selo `Gemini AI` / `Motor Offline` visível no painel de revisão.
+- `docs/prompts_velho.md` & `docs/prompts.md` — Registro do prompt e validação.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] Teste ao vivo em `POST http://localhost:3000/api/ai` respondeu em `1869ms` com `fonteIA: "gemini"`.
+
+
+---
+
+## Prompt #10 — Commit e Push da Correção do Gemini (`gemini-3.5-flash-lite`) para `main`
+
+- **Data / Hora:** 2026-12-12 14:44
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Realizar commit e push da correção de fallback do Gemini e do selo de motor no painel de revisão para a branch `main`.
+
+### Prompt Utilizado
+```text
+joga na main
+```
+
+### Resposta da IA (Resumo)
+- Confirmou `git status` sem `.env`, realizou commit das alterações (`src/app/api/ai/route.ts`, `src/components/AITaskReviewPanel.tsx`, `docs/prompts.md`, `docs/prompts_velho.md`) e enviou para `origin/main`.
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_velho.md` — Registro do Prompt #10.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] Commit e push concluídos na branch `main`.

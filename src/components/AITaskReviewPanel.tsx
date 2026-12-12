@@ -8,6 +8,7 @@ import {
   Pencil,
   Plus,
   ShieldCheck,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -200,6 +201,14 @@ export default function AITaskReviewPanel({
               </h3>
               <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
                 Aguardando sua confirmação
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
+                <Sparkles className="w-3 h-3 text-[#EA580C]" aria-hidden="true" />
+                {proposal.fonteIA === 'gemini'
+                  ? 'Gemini AI'
+                  : proposal.fonteIA === 'openai'
+                    ? 'OpenAI'
+                    : 'Motor Offline'}
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 mt-0.5">

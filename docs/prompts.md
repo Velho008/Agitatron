@@ -655,6 +655,35 @@ joguei minha chave de api do gemini no .env, quero fazer a função principal, f
 
 ---
 
+## Prompt #21 — Correção de Fallback para Motor Offline com `GEMINI_API_KEY` Ativa
+
+- **Data / Hora:** 2026-12-12 14:38
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Corrigir o fallback inesperado para o Motor Offline quando `GEMINI_API_KEY` está configurada no `.env`, priorizando o modelo estável e rápido `gemini-3.5-flash-lite` e exibindo o selo da IA também no painel de revisão humana.
+
+### Prompt Utilizado
+```text
+rodei o site aqui e ele usou o motor offline, mesmo tendo a chave do gemini na .env, resolva isso
+```
+
+### Resposta da IA (Resumo)
+- Identificou que `gemini-3.8-flash` estava retornando `HTTP 503` (pico de demanda), enquanto `gemini-3.5-flash-lite` respondia em `~615ms` com `HTTP 200`.
+- Alterou `src/app/api/ai/route.ts` para priorizar `gemini-3.5-flash-lite` (fallback para `gemini-3.8-flash`), elevou o timeout para `20s`, tratou remoção de aspas em variáveis do `.env` e tolerou respostas JSON encapsuladas em array.
+- Adicionou o selo `Gemini AI` / `Motor Offline` no cabeçalho de `src/components/AITaskReviewPanel.tsx`.
+- Validou ao vivo em `POST http://localhost:3000/api/ai` (`1869ms`, `fonteIA: "gemini"`).
+
+### Artefatos Criados ou Modificados
+- `src/app/api/ai/route.ts` — Priorização de `gemini-3.5-flash-lite`, timeout `20s` e parser resiliente.
+- `src/components/AITaskReviewPanel.tsx` — Selo de motor ativo (`Gemini AI` / `Motor Offline`) no painel de revisão.
+- `docs/prompts_velho.md` & `docs/prompts.md` — Registro do prompt e validação.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] Teste ao vivo em `POST http://localhost:3000/api/ai` retornou `fonteIA: "gemini"` em `1,8s`.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

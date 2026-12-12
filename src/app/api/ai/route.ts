@@ -73,16 +73,14 @@ const VALID_STATUSES: ReadonlySet<TaskStatus> = new Set([
 ]);
 
 const GEMINI_MODELS = [
-  'gemini-3.8-flash',
   'gemini-3.5-flash-lite',
-  'gemini-2.5-flash',
-  'gemini-2.0-flash',
+  'gemini-3.8-flash',
 ] as const;
 
 async function callGeminiText(prompt: string, apiKey: string): Promise<string | null> {
   for (const model of GEMINI_MODELS) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    const timeout = setTimeout(() => controller.abort(), 20000);
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
@@ -96,7 +94,7 @@ async function callGeminiText(prompt: string, apiKey: string): Promise<string | 
             systemInstruction: {
               parts: [
                 {
-                  text: 'Você é o motor de inteligência artificial do CuidaSimples para a OSC Programa Quem Ama Cuida (Recife/PE). Sua missão é transformar relatos cotidianos em português simples em tarefas claras e acionáveis. Responda SEMPRE com JSON válido seguindo exatamente o esquema pedido. NUNCA inclua nomes pessoais de crianças, adolescentes, responsáveis ou dados sensíveis (LGPD/ECA).',
+                  text: 'Você é o motor de inteligência artificial do CuidaSimples para a OSC Programa Quem Ama Cuida (Recife/PE). Sua missão é transformar relatos cotidianos em português simples em tarefas claras e acionáveis. Responda SEMPRE com um objeto JSON válido seguindo exatamente o esquema pedido. NUNCA inclua nomes pessoais de crianças, adolescentes, responsáveis ou dados sensíveis (LGPD/ECA).',
                 },
               ],
             },
@@ -110,11 +108,12 @@ async function callGeminiText(prompt: string, apiKey: string): Promise<string | 
       );
 
       if (!res.ok) {
-        // Se modelo não estiver disponível ou sem cota, tenta o próximo modelo da lista
-        if (res.status === 404 || res.status === 429 || res.status === 503) {
-          continue;
+        const errSnippet = await res.text().catch(() => '');
+        console.warn(`[CuidaSimples AI] Gemini ${model} HTTP ${res.status}: ${errSnippet.slice(0, 200)}`);
+        if (res.status === 401 || res.status === 403) {
+          return null;
         }
-        return null;
+        continue;
       }
 
       const data = (await res.json()) as {
@@ -124,8 +123,8 @@ async function callGeminiText(prompt: string, apiKey: string): Promise<string | 
       if (text && text.trim().length > 0) {
         return text;
       }
-    } catch {
-      // Tenta o próximo modelo disponível
+    } catch (err) {
+      console.warn(`[CuidaSimples AI] Falha ao chamar Gemini ${model}:`, err instanceof Error ? err.message : err);
     } finally {
       clearTimeout(timeout);
     }
@@ -173,13 +172,13 @@ async function callOpenAIText(prompt: string, apiKey: string): Promise<string | 
 async function callOptionalLLM(
   prompt: string
 ): Promise<{ text: string; source: 'gemini' | 'openai' } | null> {
-  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  const geminiKey = process.env.GEMINI_API_KEY?.trim().replace(/^["']|["']$/g, '').trim();
   if (geminiKey) {
     const text = await callGeminiText(prompt, geminiKey);
     if (text) return { text, source: 'gemini' };
   }
 
-  const openAIKey = process.env.OPENAI_API_KEY?.trim();
+  const openAIKey = process.env.OPENAI_API_KEY?.trim().replace(/^["']|["']$/g, '').trim();
   if (openAIKey) {
     const text = await callOpenAIText(prompt, openAIKey);
     if (text) return { text, source: 'openai' };
@@ -399,7 +398,13 @@ export async function POST(req: NextRequest) {
       const llmResponse = await callOptionalLLM(llmPrompt);
       if (llmResponse) {
         try {
-          const parsed = JSON.parse(stripMarkdownJsonFence(llmResponse.text)) as LLMParseLogRaw;
+          const rawParsed = JSON.parse(stripMarkdownJsonFence(llmResponse.text)) as unknown;
+          const parsed = (
+            Array.isArray(rawParsed) ? rawParsed[0] : rawParsed
+          ) as LLMParseLogRaw;
+          if (!parsed || typeof parsed !== 'object') {
+            throw new Error('JSON da IA não retornou objeto esperado.');
+          }
 
           const extraRedacted: LGPDRedactedItem[] = [];
           const sanitizeField = (text: string): string => {
