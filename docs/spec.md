@@ -1,0 +1,159 @@
+# Especificação Funcional — CuidaSimples
+
+**Projeto:** CuidaSimples — IA Trabalhe Para Nós
+**Desafio:** PMI-DF 2026 — Desafio 03 (Gestão visual de projetos com alertas inteligentes)
+**Equipe:** Agitatron | **OSC Parceira:** Programa Quem Ama Cuida (Recife/PE)
+
+---
+
+## 1. Visão Arquitetural
+
+O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router), TypeScript estrito, Tailwind CSS e Lucide Icons**:
+
+- **Camada de Dados Sintéticos (`src/data/syntheticData.ts`):** fornece o estado inicial determinístico 100% fictício (5 voluntários, 9 tarefas distribuídas nos 3 eixos e 275 beneficiários ativos), com datas de prazo calculadas dinamicamente em relação ao momento de abertura para garantir reprodutibilidade dos alertas em qualquer data de avaliação.
+- **Persistência Local (`localStorage`):** todas as alterações feitas pela coordenação (movimentação no Kanban, rebalanceamento por IA, novos registros via Quick Log) são salvas automaticamente na chave `cuidasimples_state_v1`, com botão **"Resetar Demo"** para restaurar o estado inicial instantaneamente.
+- **Motor Híbrido de IA (`src/app/api/ai/route.ts` + `src/lib/aiEngine.ts` + `src/lib/lgpd.ts`):**
+  - Quando `GEMINI_API_KEY` ou `OPENAI_API_KEY` está configurada no servidor, a rota `/api/ai` utiliza o modelo generativo para enriquecer a interpretação/redação.
+  - Na ausência de chaves ou em caso de erro/offline, o motor determinístico em TypeScript assume de forma transparente com latência quase zero.
+  - Em **todos os cenários** (online ou offline), a trava `sanitizeLGPD()` é executada como barreira obrigatória antes de expor saídas ao usuário.
+
+---
+
+## 2. Modelo de Dados Sintéticos e Hipóteses Parametrizadas
+
+### Parâmetros de Negócio
+| Parâmetro | Valor Padrão | Finalidade |
+| :--- | :--- | :--- |
+| **Estrutura de Equipe Sintética** | 1 coordenação + 5 voluntários/educadores | Simular a operação real enxuta da OSC. |
+| **Teto Saudável de Carga Horária** | `12 horas / semana` | Evitar fadiga e *burnout* de voluntários. |
+| **Teto Saudável de Tarefas Ativas** | `3 tarefas ativas` (`A Fazer` + `Em Andamento`) | Evitar fragmentação excessiva de atenção. |
+| **SLA de Alerta de Prazo** | `< 48 horas` restantes (ou atrasado) | Permitir reação preventiva antes de perder prazos com parceiros/famílias. |
+| **Base Inicial de Beneficiários** | `275 beneficiários ativos` | Refletir a escala real agregada do Programa Quem Ama Cuida. |
+| **Economia Estimada de Tempo** | `~5h/semana` base (`~70%` de redução) + incrementos por uso da IA | Demonstrar o retorno operacional da filosofia "IA Trabalhe Para Nós". |
+| **Trava LGPD / ECA** | **Sempre ativa (obrigatória)** | Remover nomes próprios de menores, idades infantis, dados de saúde, CPFs, telefones e endereços. |
+
+### Entidades Principais (`src/types/cuidasimples.ts`)
+- **`Eixo`:** `'educacao_infantil' | 'cultura_esporte' | 'autonomia_renda'`
+- **`Volunteer`:** `id`, `nome`, `papel`, `especialidade`, `eixos`, `limiteHoras` (`12`), `limiteTarefas` (`3`), `avatarIniciais`, `corAvatar` *(carga semanal e tarefas ativas são calculadas dinamicamente a partir das tarefas não concluídas).*
+- **`Task`:** `id`, `titulo`, `descricao`, `eixo`, `status` (`a_fazer` | `em_andamento` | `concluido`), `responsavelId` (`string | null`), `horasEstimadas`, `prazoISO`, `beneficiariosImpactados`, `criadoPorIA`, `ultimaAtualizacao`.
+- **`CriticalAlert`:** `id`, `tipo` (`sobrecarga` | `prazo_critico` | `sem_responsavel`), `severidade` (`alta` | `critica`), `titulo`, `mensagem`, `volunteerId?`, `taskId?`, `sugestao` (contém a ação executável em 1 clique).
+- **`LGPDSanitizationResult`:** `originalText`, `sanitizedText`, `hadSensitiveData`, `redactedItems` (`original`, `categoria`, `substituicao`).
+
+### Cenário Inicial Proposital (Demonstração Imediata de Todos os Alertas)
+1. **Educadora Ana Clara** inicia com **4 tarefas ativas somando 15h/semana** (`Turma CECRE 2-5 anos` 5h, `Musicalização Infantil` 4h, `Prestação de Contas Mensal Parceiros` 4h, `Logística de Lanches Sexta` 2h) -> dispara alerta de **Sobrecarga**.
+2. **`Prestação de Contas Mensal Parceiros`** inicia com vencimento em **22 horas (< 48h)** -> dispara alerta de **Prazo Crítico**.
+3. **`Oficina de Teatro`** inicia em `A Fazer` com `responsavelId: null` -> dispara alerta de **Tarefa Sem Responsável**.
+4. **Demais voluntários** (`Prof. Marcos Vinícius`, `Voluntária Beatriz Lima`, `Mestre Carlos Eduardo`, `Assistente Social Fernanda Rocha`) iniciam com carga saudável (0h a 5h), prontos para receber o rebalanceamento inteligente em 1 clique.
+
+---
+
+## 3. Requisitos Funcionais (Formato BDD — Dado / Quando / Então)
+
+### RF01 — Quadro Visual Simplificado (Kanban por Eixo)
+- **Cenário 1.1: Visualização das oficinas e turmas por etapa**
+  - **Dado** que a coordenação acessa o painel principal do CuidaSimples com a base sintética carregada
+  - **Quando** a página é renderizada
+  - **Então** o sistema deve exibir 3 colunas visuais (`A Fazer`, `Em Andamento`, `Concluído`) com as 9 tarefas iniciais distribuídas nos 3 eixos da OSC e um painel com a barra de carga horária de cada voluntário (verde, amarelo ou vermelho).
+- **Cenário 1.2: Filtro rápido por eixo de atuação**
+  - **Dado** que o quadro visual está exibindo todas as atividades (`Todos`)
+  - **Quando** a usuária seleciona o filtro `Cultura e Esporte` (ou `Educação Infantil (CECRE)` ou `Autonomia e Renda`)
+  - **Então** o quadro deve exibir exclusivamente as tarefas pertencentes ao eixo selecionado mantendo visível a contagem atualizada por coluna.
+- **Cenário 1.3: Avanço e conclusão de tarefa com recálculo automático de carga**
+  - **Dado** que existe uma tarefa em `Em Andamento` atribuída a um voluntário
+  - **Quando** a usuária clica no botão grande `Concluir` no cartão da tarefa
+  - **Então** a tarefa deve mover-se imediatamente para a coluna `Concluído`, as horas semanais e tarefas ativas do voluntário devem ser recalculadas, os KPIs do topo devem atualizar e a alteração deve persistir no `localStorage`.
+
+---
+
+### RF02 — Entrada Única "IA Trabalhe Para Nós" (Registro em 20 Segundos)
+- **Cenário 2.1: Interpretação de relato natural com atualização do Kanban e criação de pendência**
+  - **Dado** que a educadora está no bloco *"IA Trabalhe Para Nós (Registro em 20s)"*
+  - **Quando** ela digita ou seleciona o exemplo *"Concluímos a roda de capoeira com 24 crianças hoje. O João Pedro, 4 anos, faltou por gripe e precisamos comprar frutas para sexta."* e clica em `Processar com IA`
+  - **Então** o motor de IA deve identificar o eixo `Cultura e Esporte` e a oficina `Roda de Capoeira`, atualizar seu status para `Concluído`, registrar o atendimento informado no acompanhamento de impacto, criar automaticamente uma nova tarefa `Comprar frutas para sexta` na coluna `A Fazer` marcada como criada pela IA, e exibir um resumo claro das ações executadas.
+- **Cenário 2.2: Resiliência offline sem chaves de API**
+  - **Dado** que nenhuma chave `GEMINI_API_KEY` ou `OPENAI_API_KEY` está configurada no ambiente
+  - **Quando** a usuária envia um relato livre no bloco *"IA Trabalhe Para Nós"*
+  - **Então** o sistema deve executar o motor determinístico local sem erro, concluir o processamento em menos de 1 segundo e indicar discretamente que o processamento foi realizado pelo motor local seguro.
+
+---
+
+### RF03 — Motor de Alertas Críticos e Rebalanceamento Inteligente em 1 Clique
+- **Cenário 3.1: Detecção simultânea dos três tipos de gargalo**
+  - **Dado** que existem voluntários acima de `12h/semana` ou `> 3 tarefas ativas`, tarefas não concluídas com vencimento `< 48h` e tarefas sem responsável atribuído
+  - **Quando** o sistema avalia o estado do quadro
+  - **Então** a faixa de *Alertas Críticos (IA Proativa)* deve listar cada gargalo em linguagem humana clara com sua severidade e uma sugestão específica de resolução.
+- **Cenário 3.2: Rebalanceamento inteligente em 1 clique para voluntário sobrecarregado**
+  - **Dado** que a `Educadora Ana Clara` está em alerta crítico com `15h/semana` e `4 tarefas ativas`
+  - **Quando** a coordenação clica no botão `Resolver / Redistribuir com IA` no alerta de sobrecarga
+  - **Então** o sistema deve realocar automaticamente uma tarefa adequada para o voluntário disponível com menor carga horária e maior afinidade, reduzir a carga da `Educadora Ana Clara` para o teto saudável (`≤ 12h` e `≤ 3 tarefas`), atualizar as barras de capacidade em tempo real e remover o alerta resolvido.
+- **Cenário 3.3: Atribuição inteligente em 1 clique para tarefa órfã**
+  - **Dado** que a `Oficina de Teatro` está sem responsável atribuído
+  - **Quando** a coordenação clica em `Resolver / Redistribuir com IA` no alerta correspondente
+  - **Então** o sistema deve vincular a tarefa ao voluntário mais disponível no eixo `Cultura e Esporte`, atualizar o cartão no Kanban e encerrar o alerta.
+
+---
+
+### RF04 — Compartilhamento Externo em 1 Clique (Dupla Saída)
+- **Cenário 4.1: Geração simultânea dos dois formatos de comunicação**
+  - **Dado** que a coordenação concluiu atualizações no quadro e deseja prestar contas
+  - **Quando** ela clica no botão destaque `Compartilhar Impacto (1 Clique)`
+  - **Então** o sistema deve abrir o painel lado a lado contendo simultaneamente:
+    1. **Card 1 — Divulgação Comunitária (WhatsApp & Instagram):** linguagem calorosa, acessível, com emojis moderados e resumo dos destaques dos 3 eixos para famílias e território;
+    2. **Card 2 — Boletim Executivo de Prestação de Contas (Doadores & Parceiros):** formato estruturado com KPIs (beneficiários ativos, entregas concluídas, distribuição por eixo, ações preventivas e selo de conformidade LGPD/ECA).
+- **Cenário 4.2: Cópia em 1 clique com feedback visual**
+  - **Dado** que o painel de compartilhamento está aberto
+  - **Quando** a usuária clica em `Copiar Texto` (Card 1) ou `Copiar Relatório` (Card 2)
+  - **Então** o conteúdo sanitizado deve ser copiado para a área de transferência do dispositivo e o botão deve exibir confirmação visual `Copiado!`.
+
+---
+
+### RF05 — Trava de Privacidade LGPD / ECA
+- **Cenário 5.1: Bloqueio e anonimização de dados pessoais de menores e saúde no relato**
+  - **Dado** que um relato contém nome próprio de criança, idade e informação clínica (ex.: *"O João Pedro, 4 anos, faltou por gripe"*)
+  - **Quando** o texto é processado pelo motor de IA ou utilizado na geração dos relatórios externos
+  - **Então** a função `sanitizeLGPD()` deve substituir automaticamente o nome por `[beneficiário(a) protegido(a)]`, a idade infantil por `[idade protegida]` e a condição de saúde por `[questão de saúde omitida]`, garantindo que nenhum dado identificável apareça no histórico salvo, no Card Comunitário ou no Boletim Executivo.
+- **Cenário 5.2: Transparência da proteção aplicada**
+  - **Dado** que a trava LGPD/ECA bloqueou um ou mais itens sensíveis durante a sessão
+  - **Quando** a usuária visualiza o retorno do Quick Log ou abre o painel `Compartilhar Impacto (1 Clique)`
+  - **Então** o sistema deve exibir um indicador explícito de **Proteção LGPD/ECA Aplicada**, listando a categoria e a substituição realizada para cada item bloqueado (sem reexpor dados sensíveis nas saídas copiáveis).
+
+---
+
+## 4. Requisitos Não-Funcionais
+
+- **Usabilidade e Acessibilidade:** contraste mínimo WCAG AA, tipografia legível (`≥ 14px`), botões de ação com área de toque confortável para dispositivos móveis (`≥ 40px` de altura) e linguagem livre de jargão corporativo.
+- **Portabilidade e Execução Local:** instalação e execução direta via `npm install && npm run dev`, sem necessidade de Docker, banco de dados externo ou chaves pagas.
+- **Privacidade by Design:** nenhuma telemetria externa, nenhum dado real de beneficiários e sanitização executada obrigatoriamente antes de qualquer saída externa.
+
+---
+
+## 5. Contrato da API Interna (`POST /api/ai`)
+
+```json
+// Request — Modo 1: parse_log
+{
+  "mode": "parse_log",
+  "payload": {
+    "text": "Concluímos a roda de capoeira com 24 crianças hoje...",
+    "tasks": [],
+    "volunteers": []
+  }
+}
+
+// Request — Modo 2: generate_share
+{
+  "mode": "generate_share",
+  "payload": {
+    "tasks": [],
+    "volunteers": [],
+    "totalBeneficiaries": 275,
+    "activityLogs": [],
+    "lgpdEvents": []
+  }
+}
+```
+
+- **Ordem de execução no servidor:**
+  1. Sanitização prévia LGPD/ECA do texto de entrada (jamais enviar PII bruto para provedores externos de IA!).
+  2. Tentativa com `GEMINI_API_KEY` (se presente) -> fallback para `OPENAI_API_KEY` (se presente) -> fallback imediato para motor determinístico em TypeScript (`src/lib/aiEngine.ts`).
+  3. Revalidação final obrigatória com `sanitizeLGPD()` sobre todas as saídas retornadas.

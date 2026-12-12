@@ -1,0 +1,142 @@
+export type Eixo = 'educacao_infantil' | 'cultura_esporte' | 'autonomia_renda';
+
+export type TaskStatus = 'a_fazer' | 'em_andamento' | 'concluido';
+
+export type AlertType = 'sobrecarga' | 'prazo_critico' | 'sem_responsavel';
+
+export type AlertSeverity = 'alta' | 'critica';
+
+export type AISource = 'gemini' | 'openai' | 'motor_deterministico';
+
+export interface EixoMeta {
+  id: Eixo;
+  label: string;
+  shortLabel: string;
+  description: string;
+  badgeBg: string;
+  badgeText: string;
+  borderColor: string;
+}
+
+export interface Volunteer {
+  id: string;
+  nome: string;
+  papel: string;
+  especialidade: string;
+  eixos: Eixo[];
+  limiteHoras: number;
+  limiteTarefas: number;
+  avatarIniciais: string;
+  corAvatar: string;
+}
+
+export interface VolunteerWithLoad extends Volunteer {
+  horasSemanais: number;
+  tarefasAtivas: number;
+  statusCarga: 'saudavel' | 'atencao' | 'sobrecarregado';
+}
+
+export interface Task {
+  id: string;
+  titulo: string;
+  descricao: string;
+  eixo: Eixo;
+  status: TaskStatus;
+  responsavelId: string | null;
+  horasEstimadas: number;
+  prazoISO: string;
+  beneficiariosImpactados: number;
+  criadoPorIA?: boolean;
+  priorizada?: boolean;
+  ultimaAtualizacao: string;
+}
+
+export interface AlertSuggestion {
+  acaoLabel: string;
+  descricaoAcao: string;
+  taskId: string;
+  taskTitulo: string;
+  targetVolunteerId?: string;
+  targetVolunteerNome?: string;
+  marcarEmAndamento?: boolean;
+  marcarPriorizada?: boolean;
+}
+
+export interface CriticalAlert {
+  id: string;
+  tipo: AlertType;
+  severidade: AlertSeverity;
+  titulo: string;
+  mensagem: string;
+  volunteerId?: string;
+  taskId?: string;
+  sugestao: AlertSuggestion;
+}
+
+export interface LGPDRedactedItem {
+  original: string;
+  categoria: string;
+  substituicao: string;
+}
+
+export interface LGPDSanitizationResult {
+  originalText: string;
+  sanitizedText: string;
+  hadSensitiveData: boolean;
+  redactedItems: LGPDRedactedItem[];
+}
+
+export interface NewTaskProposal {
+  titulo: string;
+  descricao: string;
+  eixo: Eixo;
+  horasEstimadas: number;
+  prazoHoras: number;
+  responsavelId: string | null;
+}
+
+export interface QuickLogParseResult {
+  resumoLimpo: string;
+  eixoDetectado: Eixo;
+  atividadeDetectada: string;
+  beneficiariosSomados: number;
+  tarefaAtualizadaId: string | null;
+  tarefaAtualizadaTitulo: string | null;
+  novoStatusTarefa: TaskStatus | null;
+  novasTarefasCriadas: NewTaskProposal[];
+  lgpd: LGPDSanitizationResult;
+  fonteIA: AISource;
+  explicacaoIA: string;
+}
+
+export interface ActivityLogEntry {
+  id: string;
+  timestampISO: string;
+  resumoLimpo: string;
+  eixo: Eixo;
+  beneficiariosSomados: number;
+  acoesExecutadas: string[];
+  lgpdBloqueios: LGPDRedactedItem[];
+  fonteIA: AISource;
+}
+
+export interface ShareOutputs {
+  whatsappInstagram: string;
+  boletimExecutivo: string;
+  lgpdReport: {
+    protegido: boolean;
+    itensBloqueados: LGPDRedactedItem[];
+    totalBloqueios: number;
+  };
+  geradoEm: string;
+  fonteIA: AISource;
+}
+
+export interface AppState {
+  volunteers: Volunteer[];
+  tasks: Task[];
+  activityLogs: ActivityLogEntry[];
+  lgpdHistory: LGPDRedactedItem[];
+  atendimentosRegistradosHoje: number;
+  horasPoupadasIA: number;
+}
