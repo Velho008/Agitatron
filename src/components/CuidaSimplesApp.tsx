@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import AddVolunteerModal, { NewVolunteerData } from '@/components/AddVolunteerModal';
+import { ConfirmedAIProposal } from '@/components/AITaskReviewPanel';
 import CriticalAlertsBanner from '@/components/CriticalAlertsBanner';
 import DashboardHome from '@/components/DashboardHome';
 import GoalFormModal from '@/components/GoalFormModal';
@@ -95,9 +96,11 @@ export default function CuidaSimplesApp() {
   const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
 
-  // Entrada rápida com IA no Kanban
+  // Entrada rápida com IA no Kanban (com revisão humana antes de aplicar)
   const [showQuickAI, setShowQuickAI] = useState(false);
   const [isProcessingAI, setIsProcessingAI] = useState(false);
+  const [pendingAIProposal, setPendingAIProposal] =
+    useState<QuickLogParseResult | null>(null);
   const [lastAIResult, setLastAIResult] = useState<QuickLogParseResult | null>(null);
 
   // Compartilhar & Relatórios
@@ -757,92 +760,126 @@ export default function CuidaSimplesApp() {
     showToast(`${data.nome} adicionado(a) à equipe.`);
   }
 
-  // Registro rápido com IA (no Kanban)
+  // Passo 1: IA analisa o texto e gera proposta editável para revisão humana (não altera o Kanban ainda)
   async function handleSubmitQuickAI(rawText: string) {
     setIsProcessingAI(true);
     try {
       const result = await parseQuickLog(rawText, state.tasks, state.volunteers);
-      const nowMs = Date.now();
-      const nowISO = new Date(nowMs).toISOString();
-
-      let nextTasks: Task[] = [...state.tasks];
-      const acoesExecutadas: string[] = [];
-
-      if (result.tarefaAtualizadaId && result.novoStatusTarefa) {
-        const nextStatus = result.novoStatusTarefa;
-        nextTasks = nextTasks.map((task) =>
-          task.id === result.tarefaAtualizadaId
-            ? {
-                ...task,
-                status: nextStatus ?? task.status,
-                ultimaAtualizacao: nowISO,
-                concluidoEmISO:
-                  nextStatus === 'concluido'
-                    ? (task.concluidoEmISO ?? nowISO)
-                    : task.concluidoEmISO,
-              }
-            : task
-        );
-        acoesExecutadas.push(
-          `Atualizou "${result.tarefaAtualizadaTitulo}" para ${
-            result.novoStatusTarefa === 'concluido' ? 'Concluído' : 'Em Andamento'
-          }`
-        );
-      }
-
-      if (result.novasTarefasCriadas.length > 0) {
-        const created: Task[] = result.novasTarefasCriadas.map((proposal, index) => ({
-          id: `task-ia-${nowMs}-${index}`,
-          titulo: proposal.titulo,
-          descricao: proposal.descricao,
-          eixo: proposal.eixo,
-          prioridade: proposal.prioridade ?? 'Média',
-          status: 'a_fazer',
-          responsavelId: proposal.responsavelId,
-          horasEstimadas: proposal.horasEstimadas,
-          prazoISO: new Date(
-            nowMs + proposal.prazoHoras * 60 * 60 * 1000
-          ).toISOString(),
-          beneficiariosImpactados: 0,
-          criadoPorIA: true,
-          ultimaAtualizacao: nowISO,
-        }));
-        nextTasks = [...created, ...nextTasks];
-        acoesExecutadas.push(
-          `Criou: ${created.map((c) => `${c.titulo} (${c.prioridade})`).join(', ')}`
-        );
-      }
-
-      const newLogEntry: ActivityLogEntry = {
-        id: `log-${nowMs}`,
-        timestampISO: nowISO,
-        resumoLimpo: result.resumoLimpo,
-        eixo: result.eixoDetectado,
-        beneficiariosSomados: result.beneficiariosSomados,
-        acoesExecutadas,
-        lgpdBloqueios: result.lgpd.redactedItems,
-        fonteIA: result.fonteIA,
-        completedTaskId:
-          result.novoStatusTarefa === 'concluido'
-            ? result.tarefaAtualizadaId
-            : null,
-      };
-
-      setState((prev) => ({
-        ...prev,
-        tasks: nextTasks,
-        activityLogs: [newLogEntry, ...prev.activityLogs],
-        lgpdHistory: [...result.lgpd.redactedItems, ...prev.lgpdHistory],
-        atendimentosRegistradosHoje:
-          prev.atendimentosRegistradosHoje + result.beneficiariosSomados,
-        horasPoupadasIA: Number((prev.horasPoupadasIA + 0.5).toFixed(1)),
-      }));
-
-      setLastAIResult(result);
-      showToast(result.explicacaoIA);
+      setPendingAIProposal(result);
+      setLastAIResult(null);
+      showToast('Sugestão da IA pronta! Revise ou edite os campos abaixo antes de enviar ao Kanban.');
     } finally {
       setIsProcessingAI(false);
     }
+  }
+
+  // Passo 2A: Humano aceita (com ou sem edições manuais) e envia para o Kanban
+  function handleConfirmAIProposal(confirmed: ConfirmedAIProposal) {
+    const result = confirmed.originalResult;
+    const nowMs = Date.now();
+    const nowISO = new Date(nowMs).toISOString();
+
+    let nextTasks: Task[] = [...state.tasks];
+    const acoesExecutadas: string[] = [];
+
+    if (
+      confirmed.applyTaskUpdate &&
+      result.tarefaAtualizadaId &&
+      confirmed.updatedTaskStatus
+    ) {
+      const nextStatus = confirmed.updatedTaskStatus;
+      nextTasks = nextTasks.map((task) =>
+        task.id === result.tarefaAtualizadaId
+          ? {
+              ...task,
+              status: nextStatus,
+              ultimaAtualizacao: nowISO,
+              concluidoEmISO:
+                nextStatus === 'concluido'
+                  ? (task.concluidoEmISO ?? nowISO)
+                  : task.concluidoEmISO,
+            }
+          : task
+      );
+      acoesExecutadas.push(
+        `Atualizou "${result.tarefaAtualizadaTitulo}" para ${
+          nextStatus === 'concluido'
+            ? 'Concluído'
+            : nextStatus === 'em_andamento'
+              ? 'Em Andamento'
+              : 'A Fazer'
+        }`
+      );
+    }
+
+    if (confirmed.tasksToCreate.length > 0) {
+      const created: Task[] = confirmed.tasksToCreate.map((draft, index) => ({
+        id: `task-ia-${nowMs}-${index}`,
+        titulo: draft.titulo,
+        descricao: draft.descricao,
+        eixo: draft.eixo,
+        prioridade: draft.prioridade,
+        status: draft.status,
+        responsavelId: draft.responsavelId,
+        horasEstimadas: draft.horasEstimadas,
+        prazoISO: new Date(
+          nowMs + draft.prazoHoras * 60 * 60 * 1000
+        ).toISOString(),
+        beneficiariosImpactados: draft.beneficiariosImpactados,
+        criadoPorIA: true,
+        ultimaAtualizacao: nowISO,
+        concluidoEmISO: draft.status === 'concluido' ? nowISO : undefined,
+      }));
+      nextTasks = [...created, ...nextTasks];
+      acoesExecutadas.push(
+        `Criou: ${created.map((c) => `${c.titulo} (${c.prioridade})`).join(', ')}`
+      );
+    }
+
+    const newLogEntry: ActivityLogEntry = {
+      id: `log-${nowMs}`,
+      timestampISO: nowISO,
+      resumoLimpo: result.resumoLimpo,
+      eixo: result.eixoDetectado,
+      beneficiariosSomados: result.beneficiariosSomados,
+      acoesExecutadas,
+      lgpdBloqueios: result.lgpd.redactedItems,
+      fonteIA: result.fonteIA,
+      completedTaskId:
+        confirmed.applyTaskUpdate && confirmed.updatedTaskStatus === 'concluido'
+          ? result.tarefaAtualizadaId
+          : null,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      tasks: nextTasks,
+      activityLogs: [newLogEntry, ...prev.activityLogs],
+      lgpdHistory: [...result.lgpd.redactedItems, ...prev.lgpdHistory],
+      atendimentosRegistradosHoje:
+        prev.atendimentosRegistradosHoje + result.beneficiariosSomados,
+      horasPoupadasIA: Number((prev.horasPoupadasIA + 0.5).toFixed(1)),
+    }));
+
+    setPendingAIProposal(null);
+    setLastAIResult({
+      ...result,
+      explicacaoIA:
+        acoesExecutadas.length > 0
+          ? `Confirmado e enviado ao Kanban: ${acoesExecutadas.join(' • ')}.`
+          : result.explicacaoIA,
+    });
+    showToast(
+      acoesExecutadas.length > 0
+        ? `Enviado ao Kanban: ${acoesExecutadas.join(' • ')}`
+        : 'Registro confirmado no Kanban!'
+    );
+  }
+
+  // Passo 2B: Humano cancela o rascunho da IA sem alterar o Kanban
+  function handleCancelAIProposal() {
+    setPendingAIProposal(null);
+    showToast('Sugestão da IA cancelada — nenhuma alteração foi feita no Kanban.');
   }
 
   return (
@@ -898,15 +935,19 @@ export default function CuidaSimplesApp() {
             <KanbanBoard
               tasks={state.tasks}
               volunteers={state.volunteers}
+              volunteersWithLoad={volunteersWithLoad}
               selectedEixo={selectedEixo}
               selectedPriority={selectedPriority}
               showQuickAI={showQuickAI}
               isProcessingAI={isProcessingAI}
+              pendingAIProposal={pendingAIProposal}
               lastAIResult={lastAIResult}
               onSelectEixo={setSelectedEixo}
               onSelectPriority={setSelectedPriority}
               onToggleQuickAI={() => setShowQuickAI((prev) => !prev)}
               onSubmitQuickAI={handleSubmitQuickAI}
+              onConfirmAIProposal={handleConfirmAIProposal}
+              onCancelAIProposal={handleCancelAIProposal}
               onOpenNewTask={handleOpenNewTask}
               onOpenEditTask={handleOpenEditTask}
               onDeleteTask={handleDeleteTask}

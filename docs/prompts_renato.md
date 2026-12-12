@@ -437,3 +437,50 @@ pode commitar as minhas alteracoes na main
 - [x] `npm run typecheck` aprovado sem erros.
 - [x] `npm test` (5/5) aprovado.
 - [x] Commit e push para `origin/main` sem expor `.env.local`.
+
+---
+
+## Prompt #20 — Painel de Revisão, Edição Manual e Aceitar/Cancelar Tarefas Geradas pela IA no Kanban
+
+- **Data / Hora:** 2026-12-12 14:26
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Alterar o fluxo de registro de tarefas em linguagem natural com IA no Kanban para que a IA não envie diretamente ao quadro: exibir abaixo da caixa de entrada um painel com a(s) tarefa(s) sugerida(s), controles completos de edição manual (título, descrição, eixo, prioridade, responsável com alerta de carga, coluna, horas, prazo e beneficiários) e botões claros de **Aceitar e Enviar para o Kanban** e **Cancelar**, seguindo o design system do CuidaSimples.
+
+### Prompt Utilizado
+```text
+A gente tem o registro de inteligência artificial para ele poder delegar tarefas no Kanban. Dá uma olhada no nosso projeto, vê como está estruturado, e agora eu preciso que você crie a seguinte parte para mim. Quando um usuário escreve uma tarefa em linguagem natural para a inteligência artificial delegar para alguma pessoa, ele mostra as informações e já confirma direto. O que eu preciso que você faça é que, quando o usuário digite uma tarefa, você crie embaixo da tabela uma informação da tarefa que vai ser criada e formas de como modificar essa tarefa que foi gerada pela inteligência artificial no dedo, humano mesmo, e também coloque um botão para aceitar ou cancelar o envio da tarefa para o quadro Kanban, seguindo o estilo do site.
+```
+
+### Artefatos Criados ou Modificados
+- `src/components/AITaskReviewPanel.tsx` *(novo)* — Painel de revisão humana com pré-visualização do relato sanitizado (LGPD/ECA), edição manual de todos os campos da tarefa (título, descrição, eixo, responsável com carga semanal e aviso de sobrecarga, coluna, prioridade, horas, prazo e beneficiários), controle de atualização de tarefa existente, remoção/adição manual e botões **Aceitar e Enviar para o Kanban** e **Cancelar**.
+- `src/components/KanbanBoard.tsx` — Integração do `AITaskReviewPanel` logo abaixo do formulário de entrada com IA (botão atualizado para `Analisar com IA`).
+- `src/components/CuidaSimplesApp.tsx` — Separação em dois passos (`pendingAIProposal` → `handleConfirmAIProposal` / `handleCancelAIProposal`) garantindo que a IA nunca altere o Kanban sem aprovação humana.
+- `docs/prompts_renato.md` — Registro do Prompt #20.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm test` (5/5) aprovado.
+- [x] `npm run build` aprovado sem erros.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada inclusive sobre edições manuais.
+
+---
+
+## Prompt #21 — Commit e Push do Painel de Revisão Humana de Tarefas da IA na `main`
+
+- **Data / Hora:** 2026-12-12 14:31
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Commitar na branch `main` e enviar para `origin/main` o novo painel `AITaskReviewPanel.tsx` e o fluxo de revisão, edição manual e aceitar/cancelar tarefas geradas pela IA no Kanban.
+
+### Prompt Utilizado
+```text
+faz push pra main logo ai
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #21.
+- Commit e push para `origin/main`.
+
+### Validação Executada
+- [x] `git fetch origin`, commit e `git push origin main` sem expor `.env.local`.

@@ -488,6 +488,32 @@ faça o pull da main, e reestruture a parte de relatorios e envios ao email para
 
 ---
 
+## Prompt #15 — Painel de Revisão, Edição Manual e Aceitar/Cancelar Tarefas Geradas pela IA no Kanban
+
+- **Data / Hora:** 2026-12-12 14:26
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Alterar o fluxo de registro de tarefas com IA no Kanban para exibir abaixo da caixa de entrada a pré-visualização da(s) tarefa(s) gerada(s) pela IA com edição manual completa (título, descrição, eixo, prioridade, responsável com alerta de sobrecarga, coluna, horas, prazo e beneficiários) e botões **Aceitar e Enviar para o Kanban** e **Cancelar**.
+
+### Prompt Utilizado
+```text
+A gente tem o registro de inteligência artificial para ele poder delegar tarefas no Kanban. Dá uma olhada no nosso projeto, vê como está estruturado, e agora eu preciso que você crie a seguinte parte para mim. Quando um usuário escreve uma tarefa em linguagem natural para a inteligência artificial delegar para alguma pessoa, ele mostra as informações e já confirma direto. O que eu preciso que você faça é que, quando o usuário digite uma tarefa, você crie embaixo da tabela uma informação da tarefa que vai ser criada e formas de como modificar essa tarefa que foi gerada pela inteligência artificial no dedo, humano mesmo, e também coloque um botão para aceitar ou cancelar o envio da tarefa para o quadro Kanban, seguindo o estilo do site.
+```
+
+### Artefatos Criados ou Modificados
+- `src/components/AITaskReviewPanel.tsx` — Painel de revisão e edição humana das tarefas sugeridas pela IA com botões Aceitar/Cancelar e trava LGPD/ECA.
+- `src/components/KanbanBoard.tsx` — Renderização do `AITaskReviewPanel` logo abaixo do formulário de registro com IA.
+- `src/components/CuidaSimplesApp.tsx` — Fluxo em dois passos (`pendingAIProposal` → `handleConfirmAIProposal` / `handleCancelAIProposal`).
+- `docs/prompts.md`, `docs/prompts_renato.md` — Registro auditável do prompt.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado
+- [x] `npm test` (5/5) aprovado
+- [x] `npm run build` aprovado
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

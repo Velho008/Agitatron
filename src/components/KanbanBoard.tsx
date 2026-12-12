@@ -15,6 +15,9 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import AITaskReviewPanel, {
+  ConfirmedAIProposal,
+} from '@/components/AITaskReviewPanel';
 import { BUSINESS_RULES, EIXOS_META, QUICK_LOG_EXAMPLES } from '@/data/syntheticData';
 import {
   formatDeadlineLabel,
@@ -28,20 +31,25 @@ import {
   TaskPriority,
   TaskStatus,
   Volunteer,
+  VolunteerWithLoad,
 } from '@/types/cuidasimples';
 
 interface KanbanBoardProps {
   tasks: Task[];
   volunteers: Volunteer[];
+  volunteersWithLoad: VolunteerWithLoad[];
   selectedEixo: Eixo | 'todos';
   selectedPriority: TaskPriority | 'todas';
   showQuickAI: boolean;
   isProcessingAI: boolean;
+  pendingAIProposal: QuickLogParseResult | null;
   lastAIResult: QuickLogParseResult | null;
   onSelectEixo: (eixo: Eixo | 'todos') => void;
   onSelectPriority: (priority: TaskPriority | 'todas') => void;
   onToggleQuickAI: () => void;
   onSubmitQuickAI: (text: string) => Promise<void>;
+  onConfirmAIProposal: (confirmed: ConfirmedAIProposal) => void;
+  onCancelAIProposal: () => void;
   onOpenNewTask: () => void;
   onOpenEditTask: (task: Task) => void;
   onDeleteTask: (taskId: string) => void;
@@ -83,15 +91,19 @@ function getPriorityBadgeClasses(priority: TaskPriority): string {
 export default function KanbanBoard({
   tasks,
   volunteers,
+  volunteersWithLoad,
   selectedEixo,
   selectedPriority,
   showQuickAI,
   isProcessingAI,
+  pendingAIProposal,
   lastAIResult,
   onSelectEixo,
   onSelectPriority,
   onToggleQuickAI,
   onSubmitQuickAI,
+  onConfirmAIProposal,
+  onCancelAIProposal,
   onOpenNewTask,
   onOpenEditTask,
   onDeleteTask,
@@ -161,7 +173,7 @@ export default function KanbanBoard({
                 Registrar atividade em linguagem natural (com proteção LGPD)
               </h2>
               <p className="text-sm text-slate-600">
-                Escreva o que aconteceu. A IA atualiza o quadro, sugere a prioridade e oculta automaticamente nomes de crianças.
+                Escreva o que aconteceu. A IA prepara a sugestão de tarefa com proteção LGPD para você revisar, editar manualmente e decidir se envia ao Kanban.
               </p>
             </div>
             <button
@@ -214,14 +226,24 @@ export default function KanbanBoard({
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    Aplicar com IA
+                    Analisar com IA
                   </>
                 )}
               </button>
             </div>
           </form>
 
-          {lastAIResult && (
+          {/* Painel de Revisão e Edição Humana antes de enviar ao Kanban */}
+          {pendingAIProposal && (
+            <AITaskReviewPanel
+              proposal={pendingAIProposal}
+              volunteers={volunteersWithLoad}
+              onConfirm={onConfirmAIProposal}
+              onCancel={onCancelAIProposal}
+            />
+          )}
+
+          {!pendingAIProposal && lastAIResult && (
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 space-y-2 text-sm">
               <p className="font-semibold text-emerald-950">{lastAIResult.explicacaoIA}</p>
               <p className="text-emerald-900">“{lastAIResult.resumoLimpo}”</p>
