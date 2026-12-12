@@ -60,7 +60,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const DEFAULT_EMAIL_CONFIG: EmailSenderConfig = {
   senderName: 'Coordenação Programa Quem Ama Cuida',
   replyToEmail: 'coordenacao@demo.cuidasimples.org',
-  customSubject: '[CuidaSimples] Relatório de Impacto — Programa Quem Ama Cuida',
+  customSubject: '[CuidaSimples] Relatório de Impacto: Programa Quem Ama Cuida',
   fromEmail: '',
   resendApiKey: '',
 };
@@ -206,7 +206,7 @@ export default function SendReportEmailPanel({
     const to = selectedRecipients.map((r) => r.email).join(',');
     const subject = sanitizeLGPD(
       emailConfig.customSubject.trim() ||
-        '[CuidaSimples] Relatório de Impacto — Programa Quem Ama Cuida'
+        '[CuidaSimples] Relatório de Impacto: Programa Quem Ama Cuida'
     ).sanitizedText;
 
     const notePart = customNote.trim()
@@ -392,7 +392,7 @@ export default function SendReportEmailPanel({
                 type="text"
                 value={emailConfig.customSubject}
                 onChange={(e) => updateEmailConfig({ customSubject: e.target.value })}
-                placeholder="[CuidaSimples] Relatório de Impacto — Programa Quem Ama Cuida"
+                placeholder="[CuidaSimples] Relatório de Impacto: Programa Quem Ama Cuida"
                 className="w-full min-h-[40px] rounded-xl border border-slate-300 px-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
               />
             </div>
@@ -402,7 +402,7 @@ export default function SendReportEmailPanel({
                 htmlFor="email-cfg-from"
                 className="block text-xs font-bold text-slate-700 mb-1"
               >
-                Remetente Resend (From — opcional)
+                Remetente Resend (From: opcional)
               </label>
               <input
                 id="email-cfg-from"
@@ -419,7 +419,7 @@ export default function SendReportEmailPanel({
                 htmlFor="email-cfg-key"
                 className="block text-xs font-bold text-slate-700 mb-1"
               >
-                Chave API Resend (opcional — disparo real)
+                Chave API Resend (opcional: disparo real)
               </label>
               <input
                 id="email-cfg-key"
@@ -535,7 +535,7 @@ export default function SendReportEmailPanel({
                       ? 'bg-orange-100 border-orange-400 text-orange-950'
                       : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                   }`}
-                  title={`${org.tipo} — ${org.email}`}
+                  title={`${org.tipo}: ${org.email}`}
                 >
                   <span>{org.nome}</span>
                 </button>

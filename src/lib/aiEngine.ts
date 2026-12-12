@@ -699,7 +699,7 @@ export function generateShareOutputsDeterministic(
   }).format(new Date());
 
   const rawWhatsApp = [
-    `💛 *Programa Quem Ama Cuida — Resumo da Semana (${dateStr})*`,
+    `💛 *Programa Quem Ama Cuida: Resumo da Semana (${dateStr})*`,
     ``,
     `Seguimos cuidando com amor de *${totalBeneficiaries} crianças, adolescentes e famílias* em Recife/PE!`,
     ``,
@@ -719,7 +719,7 @@ export function generateShareOutputsDeterministic(
     .join('\n');
 
   const rawBoletim = [
-    `BOLETIM EXECUTIVO DE IMPACTO SOCIAL — PROGRAMA QUEM AMA CUIDA`,
+    `BOLETIM EXECUTIVO DE IMPACTO SOCIAL: PROGRAMA QUEM AMA CUIDA`,
     `Data: ${dateStr} | Recife/PE`,
     `------------------------------------------------------------------`,
     `1. INDICADORES CONSOLIDADOS DE IMPACTO`,

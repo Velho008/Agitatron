@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  HeartHandshake,
   LayoutDashboard,
   LayoutGrid,
   RotateCcw,
@@ -80,9 +79,11 @@ export default function TopNavHeader({
           onClick={() => onSelectTab('painel')}
           className="flex items-center gap-2.5 shrink-0 text-left min-h-[44px]"
         >
-          <div className="w-9 h-9 rounded-xl bg-[#1E3A8A] text-white flex items-center justify-center shrink-0">
-            <HeartHandshake className="w-5 h-5 text-amber-300" aria-hidden="true" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="Logo CuidaSimples"
+            className="w-10 h-10 object-contain shrink-0"
+          />
           <div className="leading-tight">
             <span className="text-base font-bold text-[#0F172A] block">
               CuidaSimples

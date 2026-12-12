@@ -187,9 +187,9 @@ export async function generateReportPdf(params: {
   const subtitle = REPORT_SUBTITLES[reportKind];
 
   pdfDoc.setTitle(`CuidaSimples - ${title}`);
-  pdfDoc.setAuthor('CuidaSimples — Programa Quem Ama Cuida (Equipe Agitatron)');
+  pdfDoc.setAuthor('CuidaSimples: Programa Quem Ama Cuida (Equipe Agitatron)');
   pdfDoc.setSubject(subtitle);
-  pdfDoc.setCreator('CuidaSimples — IA Trabalhe Para Nós');
+  pdfDoc.setCreator('CuidaSimples: IA Trabalhe Para Nós');
 
   const pages: PDFPage[] = [];
 

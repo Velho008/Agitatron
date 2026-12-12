@@ -105,7 +105,7 @@ export default function VolunteerLoadBar({
               </div>
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">
-                  Rebalanceamento aplicado — confira o que mudou
+                  Rebalanceamento aplicado: confira o que mudou
                 </h2>
                 <p className="text-sm text-slate-600">
                   Revise as mudanças abaixo e escolha se deseja manter o novo equilíbrio ou voltar como estava antes.
