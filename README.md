@@ -16,7 +16,7 @@ O **Programa Quem Ama Cuida** atua em territórios periféricos de Recife/PE ate
 
 ### Dores endereçadas
 - Ausência de painel visual simples para acompanhar turmas, oficinas e prazos em tempo real.
-- Tempo excessivo gasto pela coordenação digitando prestações de contas e relatórios manuais (~7h semanais).
+- Tempo excessivo gasto pela coordenação digitando relatórios manuais de impacto (~7h semanais).
 - Dificuldade em antecipar atrasos, tarefas sem responsável e sobrecarga em voluntários/educadores.
 - Comunicação fragmentada entre o dia a dia das oficinas, a comunidade local e os doadores/parceiros.
 

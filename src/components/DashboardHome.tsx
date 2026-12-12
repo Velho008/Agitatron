@@ -286,7 +286,7 @@ export default function DashboardHome({
             className="min-h-[52px] px-5 py-3 rounded-xl bg-white hover:bg-slate-50 border-2 border-[#1E3A8A] text-[#1E3A8A] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-colors"
           >
             <FileText className="w-5 h-5 shrink-0" aria-hidden="true" />
-            Gerar Prestação de Contas
+            Gerar e Enviar Relatórios
           </button>
         </div>
       </div>

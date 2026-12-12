@@ -35,7 +35,7 @@ const REPORT_OPTIONS: { id: ReportKind; label: string; desc: string }[] = [
   {
     id: 'boletim',
     label: 'Boletim Executivo',
-    desc: 'Indicadores e prestação de contas para parceiros/doadores',
+    desc: 'Indicadores e envio de relatórios para parceiros e apoiadores',
   },
   {
     id: 'comunitario',
@@ -382,7 +382,7 @@ export default function SendReportEmailPanel({
           type="text"
           value={customNote}
           onChange={(e) => setCustomNote(e.target.value)}
-          placeholder="Ex.: Segue a prestação de contas consolidada desta semana."
+          placeholder="Ex.: Segue o relatório de impacto consolidado desta semana."
           className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cuida-blue"
         />
       </div>

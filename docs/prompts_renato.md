@@ -187,3 +187,70 @@ da pull da main ai, e puxa as alteracoes e faz as altertacoes que forem necessar
 - [x] `npm run typecheck` aprovado sem erros.
 - [x] `npm run build` aprovado sem erros.
 - [x] `.env.local` verificado como ignorado em `.gitignore`.
+
+---
+
+## Prompt #09 — Reinicialização do Servidor Local para Teste de PDF e E-mail Real
+
+- **Data / Hora:** 2026-12-12 11:40
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Reiniciar o servidor de desenvolvimento Next.js (`npm run dev`) para carregar as variáveis atualizadas em `.env.local` e testar a geração de PDF e o envio real por e-mail.
+
+### Prompt Utilizado
+```text
+reinicie o servidor, para realizar o teste do pdf e email
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #09.
+
+### Validação Executada
+- [x] Servidor `npm run dev` reiniciado carregando `.env.local`.
+
+---
+
+## Prompt #10 — Remoção de Termos de "Prestação de Contas" (Adequação a OSC Sem Fins Lucrativos)
+
+- **Data / Hora:** 2026-12-12 11:45
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Substituir todas as referências a "prestação de contas" / "prestar contas" no código-fonte, dados sintéticos, PDF, motor de IA e documentação ativa por termos alinhados a uma OSC sem fins lucrativos ("envio de relatórios", "relatórios de impacto", "boletim executivo de impacto social").
+
+### Prompt Utilizado
+```text
+muito, bom retirar tudo qeue me mencione/se releacione com prestacao de contas ja que estamos trabalhando com uma organizacao sem fins lucrativos, troque esses termos relacionados a isso com para enviar relatorios e tal
+```
+
+### Artefatos Criados ou Modificados
+- `src/components/DashboardHome.tsx`, `src/components/QuickLogCard.tsx`, `src/components/SendReportEmailPanel.tsx` — Atualização de rótulos, botões e placeholders da interface.
+- `src/data/syntheticData.ts` — Tarefa renomeada para `Envio de Relatório Mensal aos Parceiros` (`task-relatorio-parceiros`), e-mail sintético atualizado para `relatorios@institutoinfancia.demo.org` e especialidade atualizada.
+- `src/lib/pdfGenerator.ts`, `src/lib/aiEngine.ts`, `src/lib/lgpd.ts`, `src/app/api/ai/route.ts` — Atualização de títulos do PDF, cabeçalho do boletim, prompts e regras de correspondência.
+- `README.md`, `docs/charter.md`, `docs/spec.md`, `docs/prompts_renato.md` — Documentação ativa alinhada à nova terminologia.
+
+### Validação Executada
+- [x] Varredura completa (`grep`) em `src/`, `README.md`, `docs/charter.md` e `docs/spec.md` confirmando zero ocorrências restantes.
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
+## Prompt #11 — Commit da Adequação de Terminologia e Disponibilização do Servidor para Teste Manual
+
+- **Data / Hora:** 2026-12-12 11:47
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Commitar na branch `feat/pdf-email-reports` a remoção de termos de "prestação de contas" e garantir o servidor local rodando em `http://localhost:3000` para validação e teste manual.
+
+### Prompt Utilizado
+```text
+pode fazer o commit e abte o servidor para validacao e teste manual
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #11 antes do commit.
+- Commit criado na branch `feat/pdf-email-reports`.
+
+### Validação Executada
+- [x] Commit realizado na branch `feat/pdf-email-reports`.
+- [x] Servidor local confirmado ativo em `http://localhost:3000`.

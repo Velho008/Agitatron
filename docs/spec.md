@@ -40,8 +40,8 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 - **`LGPDSanitizationResult`:** `originalText`, `sanitizedText`, `hadSensitiveData`, `redactedItems` (`original`, `categoria`, `substituicao`).
 
 ### Cenário Inicial Proposital (Demonstração Imediata de Todos os Alertas)
-1. **Educadora Ana Clara** inicia com **4 tarefas ativas somando 15h/semana** (`Turma CECRE 2-5 anos` 5h, `Musicalização Infantil` 4h, `Prestação de Contas Mensal Parceiros` 4h, `Logística de Lanches Sexta` 2h) -> dispara alerta de **Sobrecarga**.
-2. **`Prestação de Contas Mensal Parceiros`** inicia com vencimento em **22 horas (< 48h)** -> dispara alerta de **Prazo Crítico**.
+1. **Educadora Ana Clara** inicia com **4 tarefas ativas somando 15h/semana** (`Turma CECRE 2-5 anos` 5h, `Musicalização Infantil` 4h, `Envio de Relatório Mensal aos Parceiros` 4h, `Logística de Lanches Sexta` 2h) -> dispara alerta de **Sobrecarga**.
+2. **`Envio de Relatório Mensal aos Parceiros`** inicia com vencimento em **22 horas (< 48h)** -> dispara alerta de **Prazo Crítico**.
 3. **`Oficina de Teatro`** inicia em `A Fazer` com `responsavelId: null` -> dispara alerta de **Tarefa Sem Responsável**.
 4. **Demais voluntários** (`Prof. Marcos Vinícius`, `Voluntária Beatriz Lima`, `Mestre Carlos Eduardo`, `Assistente Social Fernanda Rocha`) iniciam com carga saudável (0h a 5h), prontos para receber o rebalanceamento inteligente em 1 clique.
 
@@ -95,11 +95,11 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 
 ### RF04 — Compartilhamento Externo em 1 Clique (Dupla Saída)
 - **Cenário 4.1: Geração simultânea dos dois formatos de comunicação**
-  - **Dado** que a coordenação concluiu atualizações no quadro e deseja prestar contas
+  - **Dado** que a coordenação concluiu atualizações no quadro e deseja enviar relatórios de impacto
   - **Quando** ela clica no botão destaque `Compartilhar Impacto (1 Clique)`
   - **Então** o sistema deve abrir o painel lado a lado contendo simultaneamente:
     1. **Card 1 — Divulgação Comunitária (WhatsApp & Instagram):** linguagem calorosa, acessível, com emojis moderados e resumo dos destaques dos 3 eixos para famílias e território;
-    2. **Card 2 — Boletim Executivo de Prestação de Contas (Doadores & Parceiros):** formato estruturado com KPIs (beneficiários ativos, entregas concluídas, distribuição por eixo, ações preventivas e selo de conformidade LGPD/ECA).
+    2. **Card 2 — Boletim Executivo de Relatório de Impacto (Apoiadores & Parceiros):** formato estruturado com KPIs (beneficiários ativos, entregas concluídas, distribuição por eixo, ações preventivas e selo de conformidade LGPD/ECA).
 - **Cenário 4.2: Cópia em 1 clique com feedback visual**
   - **Dado** que o painel de compartilhamento está aberto
   - **Quando** a usuária clica em `Copiar Texto` (Card 1) ou `Copiar Relatório` (Card 2)
@@ -123,7 +123,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 - **Cenário 6.1: Visão executiva imediata ao abrir o sistema**
   - **Dado** que a gestora acessa o CuidaSimples
   - **Quando** a aplicação é carregada
-  - **Então** a aba `Painel Geral` deve ser exibida inicialmente contendo 4 blocos claros: (1) *Atenção Imediata* com alertas ativos e opções `Redistribuir com IA` ou `Ajustar manualmente`; (2) 4 cards de impacto (`Beneficiários Ativos`, `Oficinas Concluídas`, `Tempo Poupado na Gestão`, `Prioridades Altas Pendentes`); (3) barras visuais de progresso por eixo da OSC; e (4) 3 botões de ações rápidas (`Nova Tarefa Manual`, `Registrar Atividade com IA`, `Gerar Prestação de Contas`).
+  - **Então** a aba `Painel Geral` deve ser exibida inicialmente contendo 4 blocos claros: (1) *Atenção Imediata* com alertas ativos e opções `Redistribuir com IA` ou `Ajustar manualmente`; (2) 4 cards de impacto (`Beneficiários Ativos`, `Oficinas Concluídas`, `Tempo Poupado na Gestão`, `Prioridades Altas Pendentes`); (3) barras visuais de progresso por eixo da OSC; e (4) 3 botões de ações rápidas (`Nova Tarefa Manual`, `Registrar Atividade com IA`, `Gerar e Enviar Relatórios`).
 
 ---
 

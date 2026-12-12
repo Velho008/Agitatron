@@ -14,7 +14,7 @@ export interface GeneratedPdfReport {
 }
 
 const REPORT_TITLES: Record<ReportKind, string> = {
-  boletim: 'Boletim Executivo de Prestação de Contas',
+  boletim: 'Boletim Executivo de Relatório de Impacto',
   comunitario: 'Relatório de Divulgação Comunitária',
   completo: 'Relatório Integrado de Impacto Social (Dupla Saída)',
 };
@@ -360,7 +360,7 @@ export async function generateReportPdf(params: {
 
   if (reportKind === 'boletim' || reportKind === 'completo') {
     drawSection(
-      'Boletim Executivo de Prestação de Contas (Doadores & Parceiros)',
+      'Boletim Executivo de Relatório de Impacto (Apoiadores & Parceiros)',
       sanitizedBoletim.sanitizedText,
       brandBlue
     );

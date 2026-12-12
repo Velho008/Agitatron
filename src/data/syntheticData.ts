@@ -109,7 +109,7 @@ export const SYNTHETIC_VOLUNTEERS: Volunteer[] = [
     nome: 'Assistente Social Fernanda Rocha',
     email: 'fernanda.rocha@demo.cuidasimples.org',
     papel: 'Apoio Psicossocial & Parceiros',
-    especialidade: 'Autonomia de Mulheres e Prestação de Contas',
+    especialidade: 'Autonomia de Mulheres e Relatórios de Impacto',
     eixos: ['autonomia_renda', 'educacao_infantil'],
     limiteHoras: BUSINESS_RULES.LIMITE_HORAS_SEMANA,
     limiteTarefas: BUSINESS_RULES.LIMITE_TAREFAS_ATIVAS,
@@ -132,7 +132,7 @@ export const SYNTHETIC_EXTERNAL_ORGANIZATIONS: ExternalOrganization[] = [
     id: 'org-instituto-infancia',
     nome: 'Instituto Parceiro Primeira Infância (Fictício)',
     tipo: 'Fundo de Apoio CECRE',
-    email: 'prestacao@institutoinfancia.demo.org',
+    email: 'relatorios@institutoinfancia.demo.org',
   },
   {
     id: 'org-conselho-local',
@@ -149,9 +149,9 @@ function hoursFromNowISO(hours: number, baseTimeMs: number): string {
 /**
  * Gera as 9 tarefas sintéticas com prioridades (Alta, Média, Baixa) e prazos relativos:
  * - Educadora Ana Clara inicia propositalmente SOBRECARREGADA: 4 tarefas ativas = 15h/semana.
- *   Suas tarefas de prioridade Alta (Turma CECRE e Prestação de Contas) ficam protegidas na redistribuição,
+ *   Suas tarefas de prioridade Alta (Turma CECRE e Envio de Relatório Mensal) ficam protegidas na redistribuição,
  *   enquanto Musicalização Infantil (Média, 4h) é sugerida para transferência.
- * - "Prestação de Contas Mensal Parceiros" (Alta) vence em 22h (<48h) -> alerta de prazo crítico.
+ * - "Envio de Relatório Mensal aos Parceiros" (Alta) vence em 22h (<48h) -> alerta de prazo crítico.
  * - "Oficina de Teatro" inicia sem responsável -> alerta de tarefa órfã.
  * - Soma de beneficiários ativos distribuídos nos 3 eixos = 275.
  */
@@ -188,8 +188,8 @@ export function createSyntheticTasks(baseTimeMs: number = Date.now()): Task[] {
       ultimaAtualizacao: updatedNow,
     },
     {
-      id: 'task-prestacao',
-      titulo: 'Prestação de Contas Mensal Parceiros',
+      id: 'task-relatorio-parceiros',
+      titulo: 'Envio de Relatório Mensal aos Parceiros',
       descricao:
         'Consolidação dos indicadores agregados do mês e envio aos apoiadores.',
       eixo: 'autonomia_renda',
