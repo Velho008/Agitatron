@@ -136,6 +136,36 @@ export interface ShareOutputs {
   fonteIA: AISource;
 }
 
+export interface RebalanceTaskChange {
+  taskId: string;
+  taskTitulo: string;
+  horasEstimadas: number;
+  prioridade: TaskPriority;
+  fromVolunteerId: string | null;
+  fromVolunteerNome: string;
+  toVolunteerId: string | null;
+  toVolunteerNome: string;
+}
+
+export interface RebalanceVolunteerImpact {
+  volunteerId: string;
+  volunteerNome: string;
+  horasAntes: number;
+  horasDepois: number;
+  tarefasAntes: number;
+  tarefasDepois: number;
+  statusAntes: VolunteerWithLoad['statusCarga'];
+  statusDepois: VolunteerWithLoad['statusCarga'];
+}
+
+export interface RebalanceSummary {
+  appliedAtISO: string;
+  previousTasks: Task[];
+  previousHorasPoupadasIA: number;
+  changes: RebalanceTaskChange[];
+  volunteerImpacts: RebalanceVolunteerImpact[];
+}
+
 export interface AppState {
   volunteers: Volunteer[];
   tasks: Task[];

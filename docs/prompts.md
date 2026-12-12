@@ -278,6 +278,38 @@ PARTE 3 — GOVERNANÇA DO EDITAL:
 
 ---
 
+## Prompt #08 — Desfazer Rebalanceamento Automático e Resumo Simplificado na Aba Equipe & Carga
+
+- **Data / Hora:** 2026-12-12 11:35
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Implementar na aba **Equipe & Carga** a opção de **desfazer o rebalanceamento automático** junto com um **resumo simplificado do que foi alterado** (tarefas transferidas e impacto antes/depois na carga dos voluntários), permitindo ao gestor revisar as mudanças e decidir entre manter ou desfazer, além de registrar instantaneamente os prompts do integrante em `docs/prompts_velho.md`.
+
+### Prompt Utilizado
+```text
+tudo que eu enviar de prompt deve ser colocado instantaneamente em prompts_velho.md, pois os prompts devem ser salvos.
+implemente a seguinte funcionalidade:  na aba equipe&carga existe a possibilidade de rebalancear carga automaticamente, quero um botão que desfaça o rebalanceamento, alem de mostrar de maneira simplificada o que foi alterado, para que o gesto possa ver o que mudou e decidir manter ou não
+```
+
+### Resposta da IA (Resumo)
+- Registrou imediatamente o prompt em `docs/prompts_velho.md`.
+- Criou os tipos `RebalanceTaskChange`, `RebalanceVolunteerImpact` e `RebalanceSummary` em `src/types/cuidasimples.ts`.
+- Evoluiu `handleAutoRebalanceAll` em `src/components/CuidaSimplesApp.tsx` para capturar o snapshot anterior das tarefas, calcular exatamente quais tarefas foram transferidas e o impacto antes/depois em cada voluntário afetado, e adicionou `handleUndoRebalance` e `handleKeepRebalance`.
+- Atualizou `src/components/VolunteerLoadBar.tsx` com o botão **Desfazer Rebalanceamento** no cabeçalho e no painel de revisão, o cartão de **Resumo do Rebalanceamento** (tarefas transferidas, impacto antes → depois e botões **Manter Alterações** / **Desfazer Rebalanceamento**) e destaque visual nas tarefas movidas.
+
+### Artefatos Criados ou Modificados
+- `src/types/cuidasimples.ts` — Tipos `RebalanceTaskChange`, `RebalanceVolunteerImpact` e `RebalanceSummary`.
+- `src/components/CuidaSimplesApp.tsx` — Estado `lastRebalance`, cálculo de diff do rebalanceamento e ações de desfazer/manter.
+- `src/components/VolunteerLoadBar.tsx` — Resumo simplificado do rebalanceamento, destaque visual das tarefas transferidas e botões de decisão do gestor.
+- `docs/prompts_velho.md` & `docs/prompts.md` — Registro do prompt e dos artefatos alterados.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

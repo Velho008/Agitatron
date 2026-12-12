@@ -24,6 +24,9 @@ import {
   CriticalAlert,
   Eixo,
   QuickLogParseResult,
+  RebalanceSummary,
+  RebalanceTaskChange,
+  RebalanceVolunteerImpact,
   ShareOutputs,
   Task,
   TaskPriority,
@@ -70,6 +73,9 @@ export default function CuidaSimplesApp() {
   const [isGeneratingShare, setIsGeneratingShare] = useState(false);
   const [shareOutputs, setShareOutputs] = useState<ShareOutputs | null>(null);
   const [shareHasManualEdit, setShareHasManualEdit] = useState(false);
+
+  // Histórico do último rebalanceamento automático (para revisar, manter ou desfazer)
+  const [lastRebalance, setLastRebalance] = useState<RebalanceSummary | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -173,6 +179,7 @@ export default function CuidaSimplesApp() {
     setShareOutputs(null);
     setShareHasManualEdit(false);
     setShowQuickAI(false);
+    setLastRebalance(null);
     setActiveTab('painel');
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -194,7 +201,12 @@ export default function CuidaSimplesApp() {
 
   function handleAutoRebalanceAll() {
     if (overloadAlerts.length === 0) return;
-    let currentTasks = [...state.tasks];
+    const previousTasks = state.tasks.map((t) => ({ ...t }));
+    const previousHorasPoupadasIA = state.horasPoupadasIA;
+    const beforeMetrics = computeVolunteerMetrics(state.volunteers, previousTasks);
+    const volunteerNameMap = new Map(state.volunteers.map((v) => [v.id, v.nome]));
+
+    let currentTasks = [...previousTasks];
     let resolvedCount = 0;
 
     for (const alert of overloadAlerts) {
@@ -202,6 +214,63 @@ export default function CuidaSimplesApp() {
       currentTasks = res.updatedTasks;
       resolvedCount += 1;
     }
+
+    const afterMetrics = computeVolunteerMetrics(state.volunteers, currentTasks);
+    const previousTaskMap = new Map(previousTasks.map((t) => [t.id, t]));
+
+    const changes: RebalanceTaskChange[] = [];
+    for (const updated of currentTasks) {
+      const prev = previousTaskMap.get(updated.id);
+      if (prev && prev.responsavelId !== updated.responsavelId) {
+        changes.push({
+          taskId: updated.id,
+          taskTitulo: updated.titulo,
+          horasEstimadas: updated.horasEstimadas,
+          prioridade: updated.prioridade ?? 'Média',
+          fromVolunteerId: prev.responsavelId,
+          fromVolunteerNome: prev.responsavelId
+            ? (volunteerNameMap.get(prev.responsavelId) ?? 'Sem responsável')
+            : 'Sem responsável',
+          toVolunteerId: updated.responsavelId,
+          toVolunteerNome: updated.responsavelId
+            ? (volunteerNameMap.get(updated.responsavelId) ?? 'Sem responsável')
+            : 'Sem responsável',
+        });
+      }
+    }
+
+    const beforeMap = new Map(beforeMetrics.map((v) => [v.id, v]));
+    const volunteerImpacts: RebalanceVolunteerImpact[] = afterMetrics
+      .map((after) => {
+        const before = beforeMap.get(after.id);
+        if (!before) return null;
+        if (
+          before.horasSemanais === after.horasSemanais &&
+          before.tarefasAtivas === after.tarefasAtivas &&
+          before.statusCarga === after.statusCarga
+        ) {
+          return null;
+        }
+        return {
+          volunteerId: after.id,
+          volunteerNome: after.nome,
+          horasAntes: before.horasSemanais,
+          horasDepois: after.horasSemanais,
+          tarefasAntes: before.tarefasAtivas,
+          tarefasDepois: after.tarefasAtivas,
+          statusAntes: before.statusCarga,
+          statusDepois: after.statusCarga,
+        };
+      })
+      .filter((item): item is RebalanceVolunteerImpact => item !== null);
+
+    setLastRebalance({
+      appliedAtISO: new Date().toISOString(),
+      previousTasks,
+      previousHorasPoupadasIA,
+      changes,
+      volunteerImpacts,
+    });
 
     setState((prev) => ({
       ...prev,
@@ -211,8 +280,25 @@ export default function CuidaSimplesApp() {
     showToast(
       `Carga rebalanceada automaticamente (${resolvedCount} ajuste${
         resolvedCount > 1 ? 's' : ''
-      } aplicado${resolvedCount > 1 ? 's' : ''}).`
+      } aplicado${resolvedCount > 1 ? 's' : ''}). Revise o resumo para manter ou desfazer.`
     );
+  }
+
+  function handleUndoRebalance() {
+    if (!lastRebalance) return;
+    setState((prev) => ({
+      ...prev,
+      tasks: lastRebalance.previousTasks,
+      horasPoupadasIA: lastRebalance.previousHorasPoupadasIA,
+    }));
+    setLastRebalance(null);
+    showToast('Rebalanceamento desfeito. As tarefas voltaram para os responsáveis anteriores.');
+  }
+
+  function handleKeepRebalance() {
+    if (!lastRebalance) return;
+    setLastRebalance(null);
+    showToast('Alterações do rebalanceamento mantidas.');
   }
 
   function handleManualAdjustAlert(alert: CriticalAlert) {
@@ -506,9 +592,12 @@ export default function CuidaSimplesApp() {
               allVolunteers={state.volunteers}
               tasks={state.tasks}
               overloadAlerts={overloadAlerts}
+              lastRebalance={lastRebalance}
               onOpenAddVolunteer={() => setIsVolunteerModalOpen(true)}
               onReassignTask={handleChangeAssignee}
               onAutoRebalanceAll={handleAutoRebalanceAll}
+              onUndoRebalance={handleUndoRebalance}
+              onKeepRebalance={handleKeepRebalance}
             />
           </div>
         )}

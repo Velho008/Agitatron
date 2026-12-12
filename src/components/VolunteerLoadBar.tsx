@@ -1,27 +1,53 @@
 'use client';
 
-import { Sparkles, UserPlus } from 'lucide-react';
-import { CriticalAlert, Task, Volunteer, VolunteerWithLoad } from '@/types/cuidasimples';
+import { ArrowRight, Check, CheckCircle2, Sparkles, Undo2, UserPlus } from 'lucide-react';
+import {
+  CriticalAlert,
+  RebalanceSummary,
+  Task,
+  Volunteer,
+  VolunteerWithLoad,
+} from '@/types/cuidasimples';
 
 interface VolunteerLoadBarProps {
   volunteers: VolunteerWithLoad[];
   allVolunteers: Volunteer[];
   tasks: Task[];
   overloadAlerts: CriticalAlert[];
+  lastRebalance: RebalanceSummary | null;
   onOpenAddVolunteer: () => void;
   onReassignTask: (taskId: string, newVolunteerId: string | null) => void;
   onAutoRebalanceAll: () => void;
+  onUndoRebalance: () => void;
+  onKeepRebalance: () => void;
 }
+
+const STATUS_LABELS: Record<VolunteerWithLoad['statusCarga'], string> = {
+  saudavel: 'Saudável',
+  atencao: 'Atenção',
+  sobrecarregado: 'Sobrecarga',
+};
+
+const STATUS_STYLES: Record<VolunteerWithLoad['statusCarga'], string> = {
+  saudavel: 'bg-emerald-100 text-[#059669]',
+  atencao: 'bg-amber-100 text-amber-900',
+  sobrecarregado: 'bg-red-100 text-red-800',
+};
 
 export default function VolunteerLoadBar({
   volunteers,
   allVolunteers,
   tasks,
   overloadAlerts,
+  lastRebalance,
   onOpenAddVolunteer,
   onReassignTask,
   onAutoRebalanceAll,
+  onUndoRebalance,
+  onKeepRebalance,
 }: VolunteerLoadBarProps) {
+  const movedTaskIds = new Set(lastRebalance?.changes.map((c) => c.taskId) ?? []);
+
   return (
     <section aria-label="Equipe e Carga Semanal" className="space-y-5">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -52,8 +78,156 @@ export default function VolunteerLoadBar({
               Rebalancear Carga Automaticamente
             </button>
           )}
+
+          {lastRebalance && (
+            <button
+              type="button"
+              onClick={onUndoRebalance}
+              className="min-h-[44px] px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-[#0F172A] font-bold text-sm inline-flex items-center gap-2 shadow-sm transition-colors"
+            >
+              <Undo2 className="w-4 h-4 shrink-0 text-[#EA580C]" aria-hidden="true" />
+              Desfazer Rebalanceamento
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Resumo simplificado do que mudou no rebalanceamento */}
+      {lastRebalance && (
+        <section
+          aria-label="Resumo do rebalanceamento automático"
+          className="bg-white border-2 border-blue-200 rounded-2xl p-5 shadow-sm space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#059669] flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-[#0F172A]">
+                  Rebalanceamento aplicado — confira o que mudou
+                </h2>
+                <p className="text-sm text-slate-600">
+                  Revise as mudanças abaixo e escolha se deseja manter o novo equilíbrio ou voltar como estava antes.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Lista simples de tarefas movidas */}
+          <div className="space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+              Tarefas transferidas ({lastRebalance.changes.length})
+            </p>
+            {lastRebalance.changes.length === 0 ? (
+              <p className="text-sm text-slate-600">
+                Nenhuma tarefa precisou mudar de responsável.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {lastRebalance.changes.map((change) => (
+                  <li
+                    key={change.taskId}
+                    className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-bold text-[#0F172A]">
+                        {change.taskTitulo}
+                      </p>
+                      <p className="text-xs text-slate-600">
+                        {change.horasEstimadas}h na semana • Prioridade {change.prioridade}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                      <span className="px-2.5 py-1 rounded-lg bg-red-50 text-red-800 font-semibold border border-red-200">
+                        Saiu de: {change.fromVolunteerNome}
+                      </span>
+                      <ArrowRight
+                        className="w-4 h-4 text-slate-400 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-[#059669] font-semibold border border-emerald-200">
+                        Foi para: {change.toVolunteerNome}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Impacto resumido na carga de cada pessoa afetada */}
+          {lastRebalance.volunteerImpacts.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                Como ficou a carga de quem mudou
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {lastRebalance.volunteerImpacts.map((impact) => (
+                  <div
+                    key={impact.volunteerId}
+                    className="rounded-xl bg-blue-50/50 border border-blue-100 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <div>
+                      <p className="text-sm font-bold text-[#0F172A]">
+                        {impact.volunteerNome}
+                      </p>
+                      <p className="text-xs text-slate-600">
+                        {impact.horasAntes}h ({impact.tarefasAntes}{' '}
+                        {impact.tarefasAntes === 1 ? 'tarefa' : 'tarefas'})
+                        {' → '}
+                        <strong className="text-[#0F172A]">
+                          {impact.horasDepois}h ({impact.tarefasDepois}{' '}
+                          {impact.tarefasDepois === 1 ? 'tarefa' : 'tarefas'})
+                        </strong>
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-xs font-semibold">
+                      <span
+                        className={`px-2 py-0.5 rounded-full ${STATUS_STYLES[impact.statusAntes]}`}
+                      >
+                        {STATUS_LABELS[impact.statusAntes]}
+                      </span>
+                      <ArrowRight
+                        className="w-3.5 h-3.5 text-slate-400 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span
+                        className={`px-2 py-0.5 rounded-full ${STATUS_STYLES[impact.statusDepois]}`}
+                      >
+                        {STATUS_LABELS[impact.statusDepois]}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Decisão do gestor: Manter ou Desfazer */}
+          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={onUndoRebalance}
+              className="min-h-[44px] px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-[#0F172A] font-bold text-sm inline-flex items-center gap-2 transition-colors"
+            >
+              <Undo2 className="w-4 h-4 shrink-0 text-[#EA580C]" aria-hidden="true" />
+              Desfazer Rebalanceamento
+            </button>
+
+            <button
+              type="button"
+              onClick={onKeepRebalance}
+              className="min-h-[44px] px-4 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white font-bold text-sm inline-flex items-center gap-2 shadow-sm transition-colors"
+            >
+              <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Manter Alterações
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Grid espaçado de 2 ou 3 colunas (sem truncar nomes) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -146,20 +320,31 @@ export default function VolunteerLoadBar({
                     </p>
                   ) : (
                     <ul className="space-y-2">
-                      {assignedTasks.map((task) => (
-                        <li
-                          key={task.id}
-                          className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1.5"
-                        >
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-bold text-[#0F172A] leading-snug">
-                              {task.titulo}
-                            </span>
-                            <span className="shrink-0 font-semibold text-slate-600">
-                              {task.prioridade ?? 'Média'} • {task.horasEstimadas}h
-                            </span>
-                          </div>
-                          <div>
+                      {assignedTasks.map((task) => {
+                        const wasMovedNow = movedTaskIds.has(task.id);
+                        return (
+                          <li
+                            key={task.id}
+                            className={`rounded-xl border p-2.5 space-y-1.5 ${
+                              wasMovedNow
+                                ? 'bg-emerald-50/70 border-emerald-300'
+                                : 'bg-slate-50 border-slate-200'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="font-bold text-[#0F172A] leading-snug">
+                                {task.titulo}
+                              </span>
+                              <span className="shrink-0 font-semibold text-slate-600">
+                                {task.prioridade ?? 'Média'} • {task.horasEstimadas}h
+                              </span>
+                            </div>
+                            {wasMovedNow && (
+                              <span className="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-[#059669]">
+                                Transferida no rebalanceamento
+                              </span>
+                            )}
+                            <div>
                             <label htmlFor={`reassign-${task.id}`} className="sr-only">
                               Reatribuir {task.titulo}
                             </label>
@@ -183,9 +368,10 @@ export default function VolunteerLoadBar({
                                 </option>
                               ))}
                             </select>
-                          </div>
-                        </li>
-                      ))}
+                            </div>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </div>
