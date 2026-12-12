@@ -432,6 +432,34 @@ coloque o logo do cuida simples na aba do navegador e ja de o push direto na mai
 
 ---
 
+## Prompt #13 — Redesign Visual dos Formulários Modais (Nova Tarefa e Adicionar Voluntário) e Push na Main
+
+- **Data / Hora:** 2026-12-12 12:47
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Alinhar visualmente os cards modais de formulário (`AddVolunteerModal.tsx` e `TaskFormModal.tsx`) ao design editorial do restante da página (`#1E3A8A`, `#EA580C`, `#059669`, `#F8FAFC`), eliminando seletores nativos cortados e alturas desalinhadas, e realizar o push na `main`.
+
+### Prompt Utilizado
+```text
+deixe esses cards de formulario mais bonitos e atrelados com o design do resto da pagina. e de o push
+```
+
+### Resposta da IA (Resumo)
+- Adicionou cabeçalho em gradiente `#1E3A8A` com ícone e subtítulo explicativo nos dois modais (`AddVolunteerModal.tsx` e `TaskFormModal.tsx`), além de rodapé destacado em `bg-slate-50`.
+- Organizou os campos em blocos suaves (`#F8FAFC`) com ícones semânticos e altura uniforme (`44px`), substituindo dropdowns simples por pílulas visuais para **Eixo principal**, **Limite semanal**, **Prioridade (`Alta`, `Média`, `Baixa`)** e **Etapa atual (`A Fazer`, `Em Andamento`, `Concluído`)**.
+- Validou `npm run typecheck` e `npm run build` e realizou commit + push para `origin/main`.
+
+### Artefatos Criados ou Modificados
+- `src/components/AddVolunteerModal.tsx` — Redesign completo alinhado ao tema CuidaSimples.
+- `src/components/TaskFormModal.tsx` — Redesign completo com pílulas de prioridade/etapa e campos alinhados.
+- `docs/prompts.md` & `docs/prompts_gustavo.md` — Registro da iteração.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

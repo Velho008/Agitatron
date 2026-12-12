@@ -356,6 +356,30 @@ coloque o logo do cuida simples na aba do navegador e ja de o push direto na mai
 
 ---
 
+## Prompt #11 (Geral #13) — Redesign Visual dos Formulários Modais e Push na Main
+
+- **Data / Hora:** 2026-12-12 12:47
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Deixar os modais de `Adicionar Voluntário` e `Nova Tarefa Manual` alinhados ao design do CuidaSimples e publicar na `main`.
+
+### Prompt Utilizado
+```text
+deixe esses cards de formulario mais bonitos e atrelados com o design do resto da pagina. e de o push
+```
+
+### Resposta da IA (Resumo)
+- Redesenhou `AddVolunteerModal.tsx` e `TaskFormModal.tsx` com cabeçalho `#1E3A8A`, blocos `#F8FAFC`, pílulas visuais para Eixo/Limite/Prioridade/Etapa e alturas uniformes de `44px`.
+
+### Artefatos Criados ou Modificados
+- `src/components/AddVolunteerModal.tsx`, `src/components/TaskFormModal.tsx`, `docs/prompts.md`, `docs/prompts_gustavo.md`
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.
