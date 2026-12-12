@@ -134,6 +134,95 @@ export function findBestAvailableVolunteer(
   })[0];
 }
 
+export interface VolunteerAssignmentRisk {
+  volunteer: VolunteerWithLoad;
+  horasDepois: number;
+  tarefasDepois: number;
+  nivel: 'sobrecarregado' | 'quase_sobrecarregado';
+  motivo: string;
+  suggestedVolunteer: VolunteerWithLoad | null;
+}
+
+/**
+ * Verifica se atribuir uma tarefa a um voluntário gera risco de sobrecarga
+ * (já sobrecarregado, quase sobrecarregado, ou ultrapassa o limite com a nova tarefa).
+ */
+export function checkVolunteerAssignmentRisk(
+  volunteerId: string | null,
+  taskHours: number,
+  eixo: Eixo,
+  volunteers: Volunteer[],
+  tasks: Task[],
+  ignoreTaskId?: string
+): VolunteerAssignmentRisk | null {
+  if (!volunteerId) return null;
+
+  const filteredTasks = ignoreTaskId
+    ? tasks.filter((t) => t.id !== ignoreTaskId)
+    : tasks;
+  const volunteersWithLoad = computeVolunteerMetrics(volunteers, filteredTasks);
+  const target = volunteersWithLoad.find((v) => v.id === volunteerId);
+  if (!target) return null;
+
+  const horasDepois = target.horasSemanais + taskHours;
+  const tarefasDepois = target.tarefasAtivas + 1;
+
+  const isAlreadyOver = target.statusCarga === 'sobrecarregado';
+  const isAlreadyAlmost = target.statusCarga === 'atencao';
+  const willBeOver =
+    horasDepois > target.limiteHoras || tarefasDepois > target.limiteTarefas;
+  const willBeAlmost =
+    horasDepois >= target.limiteHoras - 2 || tarefasDepois === target.limiteTarefas;
+
+  if (!isAlreadyOver && !isAlreadyAlmost && !willBeOver && !willBeAlmost) {
+    return null;
+  }
+
+  const nivel: VolunteerAssignmentRisk['nivel'] =
+    isAlreadyOver || willBeOver ? 'sobrecarregado' : 'quase_sobrecarregado';
+
+  const parts: string[] = [];
+  if (isAlreadyOver) {
+    parts.push(
+      `${target.nome} já está sobrecarregado(a) com ${target.horasSemanais}h/${target.limiteHoras}h e ${target.tarefasAtivas} tarefa(s) ativa(s)`
+    );
+  } else if (isAlreadyAlmost) {
+    parts.push(
+      `${target.nome} já está quase no limite (${target.horasSemanais}h/${target.limiteHoras}h e ${target.tarefasAtivas}/${target.limiteTarefas} tarefas)`
+    );
+  } else {
+    parts.push(
+      `${target.nome} está atualmente com ${target.horasSemanais}h/${target.limiteHoras}h`
+    );
+  }
+
+  parts.push(
+    `Com esta tarefa (+${taskHours}h), ficará com ${horasDepois}h na semana e ${tarefasDepois} tarefa(s) ativa(s).`
+  );
+
+  const candidate = findBestAvailableVolunteer(
+    eixo,
+    taskHours,
+    volunteersWithLoad,
+    target.id
+  );
+  const suggestedVolunteer =
+    candidate &&
+    candidate.horasSemanais + taskHours <= candidate.limiteHoras &&
+    candidate.tarefasAtivas + 1 <= candidate.limiteTarefas
+      ? candidate
+      : null;
+
+  return {
+    volunteer: target,
+    horasDepois,
+    tarefasDepois,
+    nivel,
+    motivo: parts.join(' '),
+    suggestedVolunteer,
+  };
+}
+
 /**
  * Motor de Alertas Críticos (Tempo Real)
  * 1. Sobrecarga (>12h/semana ou >3 tarefas ativas) — prioriza transferir tarefas Baixa/Média, protegendo tarefas Alta.

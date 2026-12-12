@@ -4,7 +4,13 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { EIXO_LIST } from '@/data/syntheticData';
 import { getRemainingHours } from '@/lib/aiEngine';
-import { Eixo, Task, TaskPriority, TaskStatus, Volunteer } from '@/types/cuidasimples';
+import {
+  Eixo,
+  Task,
+  TaskPriority,
+  TaskStatus,
+  VolunteerWithLoad,
+} from '@/types/cuidasimples';
 
 export interface TaskFormData {
   titulo: string;
@@ -20,7 +26,7 @@ export interface TaskFormData {
 interface TaskFormModalProps {
   isOpen: boolean;
   editingTask: Task | null;
-  volunteers: Volunteer[];
+  volunteers: VolunteerWithLoad[];
   onClose: () => void;
   onSave: (data: TaskFormData, editingTaskId?: string) => void;
 }
@@ -207,11 +213,19 @@ export default function TaskFormModal({
                 className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white text-sm text-[#0F172A] outline-none focus:border-[#1E3A8A]"
               >
                 <option value="">Sem responsável</option>
-                {volunteers.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.nome}
-                  </option>
-                ))}
+                {volunteers.map((v) => {
+                  const statusText =
+                    v.statusCarga === 'sobrecarregado'
+                      ? 'Sobrecarregado'
+                      : v.statusCarga === 'atencao'
+                        ? 'Quase no limite'
+                        : 'Disponível';
+                  return (
+                    <option key={v.id} value={v.id}>
+                      {v.nome} ({v.horasSemanais}h/{v.limiteHoras}h — {statusText})
+                    </option>
+                  );
+                })}
               </select>
             </div>
 

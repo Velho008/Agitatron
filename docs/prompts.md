@@ -376,6 +376,62 @@ de um pull e configure o email na parte de compartilhar relatorios. se um card v
 
 ---
 
+## Prompt #11 — Pop-up de Aviso de Sobrecarga ao Atribuir Responsável a Tarefas
+
+- **Data / Hora:** 2026-12-12 12:38
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Exibir um pop-up de aviso preventivo sempre que a gestão tentar atribuir uma tarefa (nova ou existente, via modal, Kanban ou Equipe & Carga) a um voluntário que já esteja sobrecarregado, quase sobrecarregado, ou que vá atingir/ultrapassar o limite saudável com a nova demanda, oferecendo sugestão automática de alternativa disponível.
+
+### Prompt Utilizado
+```text
+coloque outra funcao de quando for adicionar um responsavel para uma nova tarefa e esse responsavel ja estiver sobrecarregado ou quase sobrecarregado, de um pop up de aviso sobre isso.
+```
+
+### Resposta da IA (Resumo)
+- Criou a função `checkVolunteerAssignmentRisk()` em `src/lib/aiEngine.ts` para calcular carga atual e projetada (`horasDepois`, `tarefasDepois`), detectar estado `sobrecarregado` ou `quase_sobrecarregado` e indicar o melhor voluntário saudável alternativo.
+- Criou o componente `OverloadWarningModal.tsx` exibindo comparativo *Carga atual → Como ficará*, sugestão de voluntário disponível em 1 clique (**Atribuir para [Nome]**), **Atribuir mesmo assim** e **Escolher outro**.
+- Atualizou `TaskFormModal.tsx` para mostrar horas e status de carga diretamente na lista de seleção de responsáveis e integrou o pop-up em `CuidaSimplesApp.tsx` tanto ao criar/editar tarefas quanto ao reatribuir responsáveis diretamente no Kanban ou em `Equipe & Carga`.
+
+### Artefatos Criados ou Modificados
+- `src/lib/aiEngine.ts` — Função `checkVolunteerAssignmentRisk` e interface `VolunteerAssignmentRisk`.
+- `src/components/OverloadWarningModal.tsx` — Pop-up de aviso preventivo de sobrecarga.
+- `src/components/TaskFormModal.tsx` — Exibição de carga atual no seletor de responsável.
+- `src/components/CuidaSimplesApp.tsx` — Interceptação e confirmação via pop-up ao atribuir responsável.
+- `docs/prompts.md` & `docs/prompts_gustavo.md` — Registro da iteração.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
+## Prompt #12 — Logo do CuidaSimples na Aba do Navegador (Favicon) e Push na Main
+
+- **Data / Hora:** 2026-12-12 12:44
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Adicionar o ícone/logo do **CuidaSimples** na aba do navegador (`src/app/icon.svg`) alinhado à identidade visual do cabeçalho e realizar o push direto na branch `main`.
+
+### Prompt Utilizado
+```text
+coloque o logo do cuida simples na aba do navegador e ja de o push direto na main
+```
+
+### Resposta da IA (Resumo)
+- Criou `src/app/icon.svg` seguindo o padrão visual do CuidaSimples (fundo `#1E3A8A`, coração em `#FCD34D` e check branco), reconhecido automaticamente pelo Next.js App Router na aba do navegador.
+- Validou `npm run typecheck` e `npm run build` e realizou commit + `git pull --rebase` + push direto para `origin/main`.
+
+### Artefatos Criados ou Modificados
+- `src/app/icon.svg` — Ícone/favicon vetorial do CuidaSimples.
+- `docs/prompts.md` & `docs/prompts_gustavo.md` — Registro da iteração.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

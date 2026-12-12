@@ -9,6 +9,7 @@ import GoalFormModal from '@/components/GoalFormModal';
 import GoalsMonitoringView from '@/components/GoalsMonitoringView';
 import TopNavHeader, { ActiveTab } from '@/components/HeaderKpis';
 import KanbanBoard from '@/components/KanbanBoard';
+import OverloadWarningModal from '@/components/OverloadWarningModal';
 import ShareImpactView from '@/components/ShareImpactModal';
 import TaskFormModal, { TaskFormData } from '@/components/TaskFormModal';
 import VolunteerLoadBar from '@/components/VolunteerLoadBar';
@@ -20,7 +21,9 @@ import {
   createSyntheticReportHistory,
 } from '@/data/syntheticData';
 import {
+  VolunteerAssignmentRisk,
   applyAlertResolution,
+  checkVolunteerAssignmentRisk,
   computeVolunteerMetrics,
   evaluateCriticalAlerts,
   generateShareOutputs,
@@ -102,6 +105,14 @@ export default function CuidaSimplesApp() {
 
   // Histórico do último rebalanceamento automático (para revisar, manter ou desfazer)
   const [lastRebalance, setLastRebalance] = useState<RebalanceSummary | null>(null);
+
+  // Pop-up de aviso de sobrecarga ao atribuir responsável
+  const [pendingOverloadWarning, setPendingOverloadWarning] = useState<{
+    taskTitle: string;
+    risk: VolunteerAssignmentRisk;
+    onConfirmSame: () => void;
+    onUseSuggested: (suggestedVolunteerId: string) => void;
+  } | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -386,7 +397,7 @@ export default function CuidaSimplesApp() {
     setIsTaskModalOpen(true);
   }
 
-  function handleSaveTask(data: TaskFormData, editingTaskId?: string) {
+  function commitSaveTask(data: TaskFormData, editingTaskId?: string) {
     const nowMs = Date.now();
     const nowISO = new Date(nowMs).toISOString();
     const prazoISO = new Date(
@@ -442,6 +453,36 @@ export default function CuidaSimplesApp() {
     }
   }
 
+  function handleSaveTask(data: TaskFormData, editingTaskId?: string) {
+    if (data.status !== 'concluido' && data.responsavelId) {
+      const risk = checkVolunteerAssignmentRisk(
+        data.responsavelId,
+        data.horasEstimadas,
+        data.eixo,
+        state.volunteers,
+        state.tasks,
+        editingTaskId
+      );
+      if (risk) {
+        setPendingOverloadWarning({
+          taskTitle: data.titulo,
+          risk,
+          onConfirmSame: () => {
+            commitSaveTask(data, editingTaskId);
+            setPendingOverloadWarning(null);
+          },
+          onUseSuggested: (suggestedVolunteerId) => {
+            commitSaveTask({ ...data, responsavelId: suggestedVolunteerId }, editingTaskId);
+            setPendingOverloadWarning(null);
+          },
+        });
+        return;
+      }
+    }
+
+    commitSaveTask(data, editingTaskId);
+  }
+
   function handleDeleteTask(taskId: string) {
     const target = state.tasks.find((t) => t.id === taskId);
     setState((prev) => ({
@@ -473,7 +514,7 @@ export default function CuidaSimplesApp() {
     }));
   }
 
-  function handleChangeAssignee(taskId: string, volunteerId: string | null) {
+  function commitChangeAssignee(taskId: string, volunteerId: string | null) {
     const nowISO = new Date().toISOString();
     setState((prev) => ({
       ...prev,
@@ -483,6 +524,42 @@ export default function CuidaSimplesApp() {
           : task
       ),
     }));
+  }
+
+  function handleChangeAssignee(taskId: string, volunteerId: string | null) {
+    const targetTask = state.tasks.find((t) => t.id === taskId);
+    if (
+      targetTask &&
+      targetTask.status !== 'concluido' &&
+      volunteerId &&
+      volunteerId !== targetTask.responsavelId
+    ) {
+      const risk = checkVolunteerAssignmentRisk(
+        volunteerId,
+        targetTask.horasEstimadas,
+        targetTask.eixo,
+        state.volunteers,
+        state.tasks,
+        taskId
+      );
+      if (risk) {
+        setPendingOverloadWarning({
+          taskTitle: targetTask.titulo,
+          risk,
+          onConfirmSame: () => {
+            commitChangeAssignee(taskId, volunteerId);
+            setPendingOverloadWarning(null);
+          },
+          onUseSuggested: (suggestedVolunteerId) => {
+            commitChangeAssignee(taskId, suggestedVolunteerId);
+            setPendingOverloadWarning(null);
+          },
+        });
+        return;
+      }
+    }
+
+    commitChangeAssignee(taskId, volunteerId);
   }
 
   function handleChangePriority(taskId: string, priority: TaskPriority) {
@@ -896,7 +973,7 @@ export default function CuidaSimplesApp() {
       <TaskFormModal
         isOpen={isTaskModalOpen}
         editingTask={editingTask}
-        volunteers={state.volunteers}
+        volunteers={volunteersWithLoad}
         onClose={() => setIsTaskModalOpen(false)}
         onSave={handleSaveTask}
       />
@@ -912,6 +989,17 @@ export default function CuidaSimplesApp() {
         editingGoal={editingGoal}
         onClose={() => setIsGoalModalOpen(false)}
         onSave={handleSaveGoal}
+      />
+
+      <OverloadWarningModal
+        isOpen={pendingOverloadWarning !== null}
+        taskTitle={pendingOverloadWarning?.taskTitle ?? ''}
+        risk={pendingOverloadWarning?.risk ?? null}
+        onConfirmSame={() => pendingOverloadWarning?.onConfirmSame()}
+        onUseSuggested={(suggestedId) =>
+          pendingOverloadWarning?.onUseSuggested(suggestedId)
+        }
+        onCancel={() => setPendingOverloadWarning(null)}
       />
     </div>
   );

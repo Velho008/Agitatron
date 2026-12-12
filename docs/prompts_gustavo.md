@@ -307,6 +307,55 @@ de um pull e configure o email na parte de compartilhar relatorios. se um card v
 
 ---
 
+## Prompt #09 (Geral #11) — Pop-up de Aviso de Sobrecarga ao Atribuir Responsável
+
+- **Data / Hora:** 2026-12-12 12:38
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Exibir pop-up de aviso preventivo ao tentar atribuir uma nova tarefa (ou reatribuir existente) a um voluntário já sobrecarregado ou quase sobrecarregado.
+
+### Prompt Utilizado
+```text
+coloque outra funcao de quando for adicionar um responsavel para uma nova tarefa e esse responsavel ja estiver sobrecarregado ou quase sobrecarregado, de um pop up de aviso sobre isso.
+```
+
+### Resposta da IA (Resumo)
+- Criou `checkVolunteerAssignmentRisk()` em `src/lib/aiEngine.ts` e o pop-up `OverloadWarningModal.tsx` com comparativo antes/depois e sugestão saudável em 1 clique.
+- Atualizou `TaskFormModal.tsx` e `CuidaSimplesApp.tsx` para interceptar atribuições de risco tanto no modal quanto nos seletores diretos do Kanban e da Equipe.
+
+### Artefatos Criados ou Modificados
+- `src/lib/aiEngine.ts`, `src/components/OverloadWarningModal.tsx`, `src/components/TaskFormModal.tsx`, `src/components/CuidaSimplesApp.tsx`, `docs/prompts.md`, `docs/prompts_gustavo.md`
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
+## Prompt #10 (Geral #12) — Logo do CuidaSimples na Aba do Navegador e Push na Main
+
+- **Data / Hora:** 2026-12-12 12:44
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Adicionar o logo do CuidaSimples na aba do navegador (`src/app/icon.svg`) e publicar na `main`.
+
+### Prompt Utilizado
+```text
+coloque o logo do cuida simples na aba do navegador e ja de o push direto na main
+```
+
+### Resposta da IA (Resumo)
+- Criou `src/app/icon.svg` com a identidade visual do CuidaSimples (`#1E3A8A`, `#FCD34D` e check branco), validou o build e realizou o push direto na `main`.
+
+### Artefatos Criados ou Modificados
+- `src/app/icon.svg`, `docs/prompts.md`, `docs/prompts_gustavo.md`
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.
