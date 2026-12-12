@@ -114,8 +114,44 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
   - **Então** a função `sanitizeLGPD()` deve substituir automaticamente o nome por `[beneficiário(a) protegido(a)]`, a idade infantil por `[idade protegida]` e a condição de saúde por `[questão de saúde omitida]`, garantindo que nenhum dado identificável apareça no histórico salvo, no Card Comunitário ou no Boletim Executivo.
 - **Cenário 5.2: Transparência da proteção aplicada**
   - **Dado** que a trava LGPD/ECA bloqueou um ou mais itens sensíveis durante a sessão
-  - **Quando** a usuária visualiza o retorno do Quick Log ou abre o painel `Compartilhar Impacto (1 Clique)`
-  - **Então** o sistema deve exibir um indicador explícito de **Proteção LGPD/ECA Aplicada**, listando a categoria e a substituição realizada para cada item bloqueado (sem reexpor dados sensíveis nas saídas copiáveis).
+  - **Quando** a usuária visualiza o retorno do registro com IA ou abre a aba `Compartilhar & Relatórios`
+  - **Então** o sistema deve exibir um indicador explícito de **Proteção LGPD/ECA Aplicada**, informando os dados protegidos automaticamente sem reexpor informações sensíveis nas saídas copiáveis.
+
+---
+
+### RF06 — Painel Geral Inicial (Dashboard Simples e Visual)
+- **Cenário 6.1: Visão executiva imediata ao abrir o sistema**
+  - **Dado** que a gestora acessa o CuidaSimples
+  - **Quando** a aplicação é carregada
+  - **Então** a aba `Painel Geral` deve ser exibida inicialmente contendo 4 blocos claros: (1) *Atenção Imediata* com alertas ativos e opções `Redistribuir com IA` ou `Ajustar manualmente`; (2) 4 cards de impacto (`Beneficiários Ativos`, `Oficinas Concluídas`, `Tempo Poupado na Gestão`, `Prioridades Altas Pendentes`); (3) barras visuais de progresso por eixo da OSC; e (4) 3 botões de ações rápidas (`Nova Tarefa Manual`, `Registrar Atividade com IA`, `Gerar Prestação de Contas`).
+
+---
+
+### RF07 — CRUD Manual de Tarefas com Níveis de Prioridade (`Alta`, `Média`, `Baixa`)
+- **Cenário 7.1: Criação, edição e exclusão manual de tarefas no Kanban**
+  - **Dado** que a gestora deseja controle manual sem depender de IA
+  - **Quando** ela clica em `+ Nova Tarefa`, preenche Título, Eixo, Prioridade (`Alta`, `Média` ou `Baixa`), Responsável, Prazo (`Hoje` a `7 dias`), Carga Horária (`1h` a `8h`), Pessoas Atendidas e Status e salva
+  - **Então** a tarefa deve ser criada imediatamente na coluna correspondente, com permissão para edição completa (modal), exclusão com confirmação inline e alteração direta de prioridade, responsável e etapa no cartão.
+- **Cenário 7.2: Ordenação automática e proteção de prioridade `Alta` no rebalanceamento**
+  - **Dado** que uma coluna possui tarefas de prioridades `Alta`, `Média` e `Baixa` e um voluntário está sobrecarregado
+  - **Quando** o quadro é renderizado ou a IA sugere redistribuição de carga
+  - **Então** tarefas de prioridade `Alta` devem aparecer no topo da coluna, os filtros de Eixo e Prioridade devem funcionar em conjunto, e o motor de redistribuição deve priorizar a transferência de tarefas `Baixa` ou `Média`, mantendo tarefas `Alta` protegidas.
+
+---
+
+### RF08 — Gestão Manual de Voluntários (`Equipe & Carga`)
+- **Cenário 8.1: Inclusão manual de voluntário e reatribuição de tarefas**
+  - **Dado** que a gestora acessa a aba `Equipe & Carga`
+  - **Quando** ela clica em `+ Adicionar Voluntário`, informa Nome, Função, Eixo principal e Limite semanal, ou utiliza o seletor dentro do cartão de um voluntário para transferir uma tarefa para outro membro
+  - **Então** o novo voluntário deve aparecer no grid espaçado (sem truncamento de nome) e a transferência manual deve recalcular instantaneamente as horas semanais, a barra de capacidade e os alertas de sobrecarga.
+
+---
+
+### RF09 — Edição Manual Livre de Relatórios (`Compartilhar & Relatórios`)
+- **Cenário 9.1: Personalização humana antes da cópia e proteção das edições**
+  - **Dado** que a aba `Compartilhar & Relatórios` exibe os textos pré-preenchidos pela IA em campos `<textarea>` editáveis (Divulgação Comunitária com divisão WhatsApp/Instagram e Boletim Executivo para Doadores e Parceiros)
+  - **Quando** a gestora edita manualmente qualquer frase no boletim, alterna de aba e retorna
+  - **Então** a edição manual deve permanecer preservada com indicador `Editado manualmente` até que ela opte explicitamente por clicar em `Regenerar com IA` ou `Resetar Demo`.
 
 ---
 

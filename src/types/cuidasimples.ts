@@ -2,6 +2,8 @@ export type Eixo = 'educacao_infantil' | 'cultura_esporte' | 'autonomia_renda';
 
 export type TaskStatus = 'a_fazer' | 'em_andamento' | 'concluido';
 
+export type TaskPriority = 'Alta' | 'Média' | 'Baixa';
+
 export type AlertType = 'sobrecarga' | 'prazo_critico' | 'sem_responsavel';
 
 export type AlertSeverity = 'alta' | 'critica';
@@ -90,6 +92,7 @@ export interface Task {
   titulo: string;
   descricao: string;
   eixo: Eixo;
+  prioridade: TaskPriority;
   status: TaskStatus;
   responsavelId: string | null;
   horasEstimadas: number;
@@ -139,6 +142,7 @@ export interface NewTaskProposal {
   titulo: string;
   descricao: string;
   eixo: Eixo;
+  prioridade: TaskPriority;
   horasEstimadas: number;
   prazoHoras: number;
   responsavelId: string | null;

@@ -160,3 +160,30 @@ pode sim
 ### Validação Executada
 - [x] Commit realizado na branch `feat/pdf-email-reports`.
 - [x] Servidor local Next.js iniciado em `http://localhost:3000`.
+
+---
+
+## Prompt #08 — Merge da `main` (Dashboard Nível 2), Adaptação dos Relatórios PDF/E-mail e Configuração de `.env.local`
+
+- **Data / Hora:** 2026-12-12 11:32
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Atualizar a branch local com o commit mais recente da `origin/main` (`a57ae95` — Dashboard Nível 2), resolver conflitos de merge integrando o download de PDF e envio por e-mail na nova aba editável `ShareImpactView`, adicionar campo opcional de e-mail em `AddVolunteerModal.tsx` e preparar `.env.local` (ignorado pelo Git) para disparo real de e-mails.
+
+### Prompt Utilizado
+```text
+da pull da main ai, e puxa as alteracoes e faz as altertacoes que forem necessarias para enviar, e configure meu ambiente para permitir enviar para o email
+```
+
+### Artefatos Criados ou Modificados
+- `src/components/CuidaSimplesApp.tsx` — Merge resolvido mantendo `TaskFormModal`, `AddVolunteerModal`, normalização de `prioridade` + `email` no `localStorage`, suporte a `email` em `handleAddVolunteer` e passagem de `volunteers` e `metrics` para `ShareImpactView`.
+- `src/components/ShareImpactModal.tsx` — Merge resolvido preservando a nova tela editável `ShareImpactView` (WhatsApp/Instagram + Boletim) e integrando `Baixar PDF` e `SendReportEmailPanel` usando os rascunhos editados em tempo real.
+- `src/components/AddVolunteerModal.tsx` — Campo opcional de e-mail sintético para novos voluntários.
+- `.env.local` *(local, não versionado no Git)* — Criado com estrutura pronta para `RESEND_API_KEY` e `REPORT_FROM_EMAIL`.
+- `docs/prompts_renato.md` — Registro do Prompt #08.
+
+### Validação Executada
+- [x] `git fetch origin` e `git merge origin/main` concluídos com conflitos resolvidos.
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+- [x] `.env.local` verificado como ignorado em `.gitignore`.

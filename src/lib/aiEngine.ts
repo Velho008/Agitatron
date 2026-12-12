@@ -9,12 +9,32 @@ import {
   QuickLogParseResult,
   ShareOutputs,
   Task,
+  TaskPriority,
   TaskStatus,
   Volunteer,
   VolunteerWithLoad,
 } from '@/types/cuidasimples';
 
 export { sanitizeLGPD };
+
+export const PRIORITY_ORDER: Record<TaskPriority, number> = {
+  Alta: 0,
+  Média: 1,
+  Baixa: 2,
+};
+
+/**
+ * Ordena tarefas colocando prioridade Alta no topo, seguida por Média e Baixa,
+ * e desempatando pelo prazo mais próximo.
+ */
+export function sortTasksByPriority(tasks: Task[]): Task[] {
+  return [...tasks].sort((a, b) => {
+    const prioA = PRIORITY_ORDER[a.prioridade ?? 'Média'];
+    const prioB = PRIORITY_ORDER[b.prioridade ?? 'Média'];
+    if (prioA !== prioB) return prioA - prioB;
+    return new Date(a.prazoISO).getTime() - new Date(b.prazoISO).getTime();
+  });
+}
 
 /**
  * Calcula horas restantes até o prazo de uma tarefa.
@@ -32,15 +52,18 @@ export function formatDeadlineLabel(prazoISO: string, nowMs: number = Date.now()
   if (hours < 0) {
     return `Atrasado há ${Math.abs(hours)}h`;
   }
+  if (hours <= 12) {
+    return 'Vence hoje';
+  }
   if (hours < 24) {
     return `Vence em ${hours}h`;
   }
-  const days = Math.floor(hours / 24);
-  const remHours = hours % 24;
+  const days = Math.ceil(hours / 24);
+  if (days === 1) return 'Amanhã';
   if (hours < BUSINESS_RULES.SLA_PRAZO_CRITICO_HORAS) {
-    return `Vence em ${hours}h (${days}d ${remHours}h)`;
+    return `Vence em ${hours}h`;
   }
-  return `Prazo em ${days} dia${days > 1 ? 's' : ''}`;
+  return `Em ${days} dias`;
 }
 
 /**
@@ -80,7 +103,7 @@ export function computeVolunteerMetrics(
 }
 
 /**
- * Seleciona o melhor voluntário disponível para receber uma tarefa mantendo todos no teto saudável.
+ * Seleciona o melhor voluntário disponível para receber uma tarefa mantendo todos no limite saudável.
  */
 export function findBestAvailableVolunteer(
   eixo: Eixo,
@@ -96,14 +119,12 @@ export function findBestAvailableVolunteer(
   });
 
   if (candidates.length === 0) {
-    // Fallback: quem tiver menor carga mesmo que apertado
     const fallback = volunteersWithLoad
       .filter((v) => !excludeVolunteerId || v.id !== excludeVolunteerId)
       .sort((a, b) => a.horasSemanais - b.horasSemanais);
     return fallback[0] ?? null;
   }
 
-  // Ordena por: afinidade com o eixo primeiro, depois menor carga horária, depois menos tarefas ativas
   return [...candidates].sort((a, b) => {
     const aAffinity = a.eixos.includes(eixo) ? 0 : 1;
     const bAffinity = b.eixos.includes(eixo) ? 0 : 1;
@@ -114,11 +135,10 @@ export function findBestAvailableVolunteer(
 }
 
 /**
- * RF03 — Motor de Alertas Críticos (Tempo Real)
- * Detecta:
- * 1. Sobrecarga (>12h/semana ou >3 tarefas ativas)
- * 2. Prazo crítico (<48h ou atrasado)
- * 3. Tarefa sem responsável
+ * Motor de Alertas Críticos (Tempo Real)
+ * 1. Sobrecarga (>12h/semana ou >3 tarefas ativas) — prioriza transferir tarefas Baixa/Média, protegendo tarefas Alta.
+ * 2. Prazo crítico (<48h/atrasado) ou tarefa de prioridade Alta parada em "A Fazer".
+ * 3. Tarefa sem responsável.
  */
 export function evaluateCriticalAlerts(
   tasks: Task[],
@@ -129,19 +149,29 @@ export function evaluateCriticalAlerts(
   const volunteersWithLoad = computeVolunteerMetrics(volunteers, tasks);
   const volunteerMap = new Map(volunteersWithLoad.map((v) => [v.id, v]));
 
-  // 1. Alertas de sobrecarga de voluntário
+  // 1. Sobrecarga de voluntário
   for (const vol of volunteersWithLoad) {
     if (vol.statusCarga === 'sobrecarregado') {
       const volTasks = tasks.filter(
         (t) => t.responsavelId === vol.id && t.status !== 'concluido'
       );
 
-      // Escolhe a tarefa que melhor alivia a sobrecarga (evitando a principal do CECRE se houver alternativa)
+      // Prioriza transferir tarefas Baixa/Média, mantendo tarefas Alta protegidas
+      const nonHighTasks = volTasks.filter((t) => (t.prioridade ?? 'Média') !== 'Alta');
+      const pool = nonHighTasks.length > 0 ? nonHighTasks : volTasks;
+
+      // Escolhe a tarefa do pool que efetivamente traz o voluntário para <= limiteHoras (ou a maior do pool)
+      const hoursExcess = Math.max(0, vol.horasSemanais - vol.limiteHoras);
       const preferredTask =
-        [...volTasks].sort((a, b) => {
-          const aIsCoreCecre = a.id === 'task-cecre' ? 1 : 0;
-          const bIsCoreCecre = b.id === 'task-cecre' ? 1 : 0;
-          if (aIsCoreCecre !== bIsCoreCecre) return aIsCoreCecre - bIsCoreCecre;
+        [...pool].sort((a, b) => {
+          const aSolvesHours = a.horasEstimadas >= hoursExcess ? 0 : 1;
+          const bSolvesHours = b.horasEstimadas >= hoursExcess ? 0 : 1;
+          if (aSolvesHours !== bSolvesHours) return aSolvesHours - bSolvesHours;
+          // Entre as que resolvem, prefere prioridade mais baixa (Baixa > Média > Alta)
+          const prioDiff =
+            PRIORITY_ORDER[b.prioridade ?? 'Média'] -
+            PRIORITY_ORDER[a.prioridade ?? 'Média'];
+          if (prioDiff !== 0) return prioDiff;
           return b.horasEstimadas - a.horasEstimadas;
         })[0] ?? volTasks[0];
 
@@ -155,27 +185,25 @@ export function evaluateCriticalAlerts(
 
         const motivos: string[] = [];
         if (vol.horasSemanais > vol.limiteHoras) {
-          motivos.push(`${vol.horasSemanais}h/sem (teto: ${vol.limiteHoras}h)`);
+          motivos.push(`${vol.horasSemanais}h na semana (limite: ${vol.limiteHoras}h)`);
         }
         if (vol.tarefasAtivas > vol.limiteTarefas) {
-          motivos.push(`${vol.tarefasAtivas} tarefas ativas (teto: ${vol.limiteTarefas})`);
+          motivos.push(`${vol.tarefasAtivas} tarefas ativas (limite: ${vol.limiteTarefas})`);
         }
 
         alerts.push({
           id: `alert-overload-${vol.id}`,
           tipo: 'sobrecarga',
           severidade: 'critica',
-          titulo: `Sobrecarga em ${vol.nome}`,
-          mensagem: `${vol.nome} está com ${motivos.join(' e ')}. Risco de desgaste e atraso nas entregas.`,
+          titulo: `Sobrecarga: ${vol.nome}`,
+          mensagem: `${vol.nome} está com ${motivos.join(' e ')}.`,
           volunteerId: vol.id,
           taskId: preferredTask.id,
           sugestao: {
-            acaoLabel: recipient
-              ? `Redistribuir para ${recipient.nome.split(' ').slice(0, 2).join(' ')}`
-              : 'Redistribuir com IA',
+            acaoLabel: 'Redistribuir com IA',
             descricaoAcao: recipient
-              ? `Mover "${preferredTask.titulo}" (${preferredTask.horasEstimadas}h) para ${recipient.nome} (${recipient.horasSemanais}h atuais), trazendo ${vol.nome} para ${vol.horasSemanais - preferredTask.horasEstimadas}h/sem.`
-              : `Liberar "${preferredTask.titulo}" para redistribuição pela coordenação.`,
+              ? `Transferir "${preferredTask.titulo}" (prioridade ${preferredTask.prioridade ?? 'Média'}, ${preferredTask.horasEstimadas}h) para ${recipient.nome}, mantendo as tarefas de prioridade Alta protegidas.`
+              : `Liberar "${preferredTask.titulo}" para redistribuição manual.`,
             taskId: preferredTask.id,
             taskTitulo: preferredTask.titulo,
             targetVolunteerId: recipient?.id,
@@ -186,11 +214,14 @@ export function evaluateCriticalAlerts(
     }
   }
 
-  // 2. Alertas de prazo crítico (< 48h ou atrasado)
+  // 2. Prazo crítico (< 48h/atrasado) ou prioridade Alta parada em "A Fazer"
   for (const task of tasks) {
     if (task.status === 'concluido') continue;
     const remHours = getRemainingHours(task.prazoISO, nowMs);
-    if (remHours < BUSINESS_RULES.SLA_PRAZO_CRITICO_HORAS && !task.priorizada) {
+    const isUrgentDeadline = remHours < BUSINESS_RULES.SLA_PRAZO_CRITICO_HORAS;
+    const isHighStuck = task.prioridade === 'Alta' && task.status === 'a_fazer';
+
+    if ((isUrgentDeadline || isHighStuck) && !task.priorizada) {
       const currentOwner = task.responsavelId
         ? volunteerMap.get(task.responsavelId)
         : undefined;
@@ -206,30 +237,27 @@ export function evaluateCriticalAlerts(
           )
         : currentOwner;
 
-      const urgencyText =
+      const reasonText =
         remHours < 0
           ? `está atrasada há ${Math.abs(remHours)}h`
-          : `vence em ${remHours}h (SLA < 48h)`;
+          : isUrgentDeadline
+            ? `vence em ${remHours}h`
+            : 'tem prioridade Alta e ainda não foi iniciada';
 
       alerts.push({
         id: `alert-deadline-${task.id}`,
         tipo: 'prazo_critico',
         severidade: 'critica',
-        titulo: `Prazo crítico: ${task.titulo}`,
-        mensagem: `A entrega "${task.titulo}" ${urgencyText}${
-          currentOwner ? ` sob responsabilidade de ${currentOwner.nome}` : ' e está sem responsável'
-        }.`,
+        titulo: `Atenção: ${task.titulo}`,
+        mensagem: `"${task.titulo}" ${reasonText}.`,
         taskId: task.id,
         volunteerId: currentOwner?.id,
         sugestao: {
-          acaoLabel:
-            needsReassign && recipient
-              ? `Priorizar com ${recipient.nome.split(' ').slice(0, 2).join(' ')}`
-              : 'Priorizar agora',
+          acaoLabel: 'Redistribuir com IA',
           descricaoAcao:
             needsReassign && recipient
-              ? `Transferir "${task.titulo}" para ${recipient.nome} (${recipient.horasSemanais}h atuais) e marcar como prioridade máxima em andamento.`
-              : `Destacar "${task.titulo}" como prioridade máxima em andamento para conclusão antes do prazo.`,
+              ? `Atribuir "${task.titulo}" para ${recipient.nome} (${recipient.horasSemanais}h atuais) e colocar em andamento.`
+              : `Colocar "${task.titulo}" em andamento com atenção imediata.`,
           taskId: task.id,
           taskTitulo: task.titulo,
           targetVolunteerId: needsReassign ? recipient?.id : currentOwner?.id,
@@ -241,7 +269,7 @@ export function evaluateCriticalAlerts(
     }
   }
 
-  // 3. Alertas de tarefa sem responsável
+  // 3. Tarefa sem responsável
   for (const task of tasks) {
     if (task.status === 'concluido' || task.responsavelId !== null) continue;
     const recipient = findBestAvailableVolunteer(
@@ -255,15 +283,13 @@ export function evaluateCriticalAlerts(
       tipo: 'sem_responsavel',
       severidade: 'alta',
       titulo: `Sem responsável: ${task.titulo}`,
-      mensagem: `"${task.titulo}" (${EIXOS_META[task.eixo].shortLabel}, ${task.horasEstimadas}h) ainda não tem educador ou voluntário definido.`,
+      mensagem: `"${task.titulo}" (${EIXOS_META[task.eixo].shortLabel}) ainda não tem ninguém responsável.`,
       taskId: task.id,
       sugestao: {
-        acaoLabel: recipient
-          ? `Atribuir para ${recipient.nome.split(' ').slice(0, 2).join(' ')}`
-          : 'Atribuir com IA',
+        acaoLabel: 'Redistribuir com IA',
         descricaoAcao: recipient
-          ? `Vincular "${task.titulo}" a ${recipient.nome} (afinidade com o eixo e ${recipient.horasSemanais}h semanais atuais).`
-          : `Definir responsável pela coordenação.`,
+          ? `Atribuir "${task.titulo}" para ${recipient.nome} (${recipient.horasSemanais}h na semana).`
+          : 'Definir um responsável manualmente no quadro.',
         taskId: task.id,
         taskTitulo: task.titulo,
         targetVolunteerId: recipient?.id,
@@ -272,7 +298,6 @@ export function evaluateCriticalAlerts(
     });
   }
 
-  // Ordena alertas críticos primeiro
   return alerts.sort((a, b) => {
     if (a.severidade !== b.severidade) {
       return a.severidade === 'critica' ? -1 : 1;
@@ -282,7 +307,7 @@ export function evaluateCriticalAlerts(
 }
 
 /**
- * Executa o rebalanceamento / resolução de um alerta em 1 clique.
+ * Executa a resolução de um alerta em 1 clique.
  */
 export function applyAlertResolution(
   alert: CriticalAlert,
@@ -306,10 +331,8 @@ export function applyAlertResolution(
   });
 
   const feedbackMessage = sugestao.targetVolunteerNome
-    ? `IA resolveu o alerta: "${sugestao.taskTitulo}" foi atribuída a ${sugestao.targetVolunteerNome}${
-        sugestao.marcarPriorizada ? ' com prioridade máxima' : ''
-      }.`
-    : `IA priorizou "${sugestao.taskTitulo}" no quadro visual.`;
+    ? `"${sugestao.taskTitulo}" foi atribuída a ${sugestao.targetVolunteerNome}.`
+    : `"${sugestao.taskTitulo}" foi colocada em andamento.`;
 
   return { updatedTasks, feedbackMessage };
 }
@@ -370,6 +393,16 @@ function capitalizeFirst(str: string): string {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
+function inferPriorityFromPhrase(phraseLower: string): TaskPriority {
+  if (/(urgente|amanh[ãa]|hoje|imediato|cr[íi]tic|emerg[êe]ncia|alta)/i.test(phraseLower)) {
+    return 'Alta';
+  }
+  if (/(quando der|sem pressa|depois|baixa|opcional)/i.test(phraseLower)) {
+    return 'Baixa';
+  }
+  return 'Média';
+}
+
 function extractPendingTasks(
   sanitizedText: string,
   defaultEixo: Eixo,
@@ -384,7 +417,6 @@ function extractPendingTasks(
 
   const extractedPhrases = new Set<string>();
 
-  // Primeiro tenta capturar frases introduzidas por verbos de pendência
   let match: RegExpExecArray | null;
   const triggerRegex = actionPatterns[0];
   while ((match = triggerRegex.exec(sanitizedText)) !== null) {
@@ -394,7 +426,6 @@ function extractPendingTasks(
     }
   }
 
-  // Se não encontrou via "precisamos/falta", busca verbos diretos de ação pendente
   if (extractedPhrases.size === 0) {
     const directRegex = actionPatterns[1];
     while ((match = directRegex.exec(sanitizedText)) !== null) {
@@ -408,7 +439,7 @@ function extractPendingTasks(
   for (const phrase of extractedPhrases) {
     const lower = phrase.toLowerCase();
     let taskEixo: Eixo = defaultEixo;
-    if (/(frutas|lanche|giz|caderno|cecre|leite|material escolar)/i.test(lower)) {
+    if (/(frutas|lanche|giz|caderno|cecre|leite|material)/i.test(lower)) {
       taskEixo = 'educacao_infantil';
     } else if (/(certificado|parceiro|relat[óo]rio|doador|mulheres)/i.test(lower)) {
       taskEixo = 'autonomia_renda';
@@ -416,8 +447,9 @@ function extractPendingTasks(
       taskEixo = 'cultura_esporte';
     }
 
-    const isUrgent = /(hoje|amanh[ãa]|urgente|sexta|quinta)/i.test(lower);
-    const prazoHoras = isUrgent ? 36 : 72;
+    const prioridade = inferPriorityFromPhrase(lower);
+    const isUrgent = prioridade === 'Alta' || /(sexta|quinta)/i.test(lower);
+    const prazoHoras = isUrgent ? 24 : 72;
     const horasEstimadas = 2;
 
     const recipient = findBestAvailableVolunteer(
@@ -431,8 +463,9 @@ function extractPendingTasks(
 
     proposals.push({
       titulo: shortTitle,
-      descricao: `Pendência identificada automaticamente pela IA a partir do relato: "${sanitizedText}"`,
+      descricao: `Criada a partir do relato: "${sanitizedText}"`,
       eixo: taskEixo,
+      prioridade,
       horasEstimadas,
       prazoHoras,
       responsavelId: recipient?.id ?? null,
@@ -443,31 +476,27 @@ function extractPendingTasks(
 }
 
 /**
- * RF02 + RF05 — Motor Determinístico Local para Quick Log (funciona 100% offline).
+ * Motor Determinístico Local para Quick Log (funciona 100% offline).
  */
 export function parseQuickLogDeterministic(
   text: string,
   tasks: Task[],
   volunteers: Volunteer[]
 ): QuickLogParseResult {
-  // 1. Trava LGPD/ECA obrigatória antes de qualquer processamento
   const lgpd = sanitizeLGPD(text);
   const cleanText = lgpd.sanitizedText;
   const lowerClean = cleanText.toLowerCase();
 
-  // 2. Identifica tarefa existente e eixo
   const matchedTask = findMatchingTask(lowerClean, tasks);
   const eixoDetectado: Eixo = matchedTask
     ? matchedTask.eixo
     : detectEixoFromText(lowerClean);
 
-  // 3. Detecta quantidade de beneficiários atendidos no relato
   const countMatch = cleanText.match(
     /(\d{1,3})\s*(?:crian[çc]as?|alunos?|alunas?|participantes?|mulheres?|fam[íi]lias?|jovens?|adolescentes?|benefici[áa]rios?)/i
   );
   const beneficiariosSomados = countMatch ? parseInt(countMatch[1], 10) : 0;
 
-  // 4. Detecta intenção de status
   let novoStatusTarefa: TaskStatus | null = null;
   if (matchedTask) {
     if (
@@ -486,7 +515,6 @@ export function parseQuickLogDeterministic(
     }
   }
 
-  // 5. Detecta novas pendências para criar tarefas automaticamente
   const volunteersWithLoad = computeVolunteerMetrics(volunteers, tasks);
   const novasTarefasCriadas = extractPendingTasks(
     cleanText,
@@ -494,33 +522,30 @@ export function parseQuickLogDeterministic(
     volunteersWithLoad
   );
 
-  // 6. Monta explicação clara em linguagem humana
   const partes: string[] = [];
   if (matchedTask) {
     if (novoStatusTarefa === 'concluido') {
-      partes.push(`moveu "${matchedTask.titulo}" para Concluído`);
+      partes.push(`concluiu "${matchedTask.titulo}"`);
     } else {
-      partes.push(`atualizou "${matchedTask.titulo}" no quadro`);
+      partes.push(`atualizou "${matchedTask.titulo}"`);
     }
   } else {
-    partes.push(`classificou o registro no eixo ${EIXOS_META[eixoDetectado].shortLabel}`);
+    partes.push(`registrou no eixo ${EIXOS_META[eixoDetectado].shortLabel}`);
   }
 
   if (beneficiariosSomados > 0) {
-    partes.push(`registrou ${beneficiariosSomados} atendimentos no acompanhamento`);
+    partes.push(`somou ${beneficiariosSomados} atendimentos`);
   }
 
   if (novasTarefasCriadas.length > 0) {
     partes.push(
-      `criou ${novasTarefasCriadas.length} nova${novasTarefasCriadas.length > 1 ? 's' : ''} pendência${
-        novasTarefasCriadas.length > 1 ? 's' : ''
-      } ("${novasTarefasCriadas.map((t) => t.titulo).join('", "')}")`
+      `criou "${novasTarefasCriadas.map((t) => `${t.titulo} (${t.prioridade})`).join('", "')}"`
     );
   }
 
   if (lgpd.hadSensitiveData) {
     partes.push(
-      `protegeu ${lgpd.redactedItems.length} dado(s) sensível(is) pela trava LGPD/ECA`
+      `protegeu ${lgpd.redactedItems.length} dado(s) pessoal(is) (LGPD/ECA)`
     );
   }
 
@@ -542,7 +567,7 @@ export function parseQuickLogDeterministic(
 }
 
 /**
- * RF04 + RF05 — Motor Determinístico Local para Compartilhamento em 1 Clique.
+ * Motor Determinístico Local para Compartilhamento e Prestação de Contas.
  */
 export function generateShareOutputsDeterministic(
   tasks: Task[],
@@ -576,7 +601,7 @@ export function generateShareOutputsDeterministic(
   const completedList =
     completedTasks.length > 0
       ? completedTasks.map((t) => `✅ ${t.titulo}`).join('\n')
-      : '• Oficinas da semana em execução contínua';
+      : '• Oficinas da semana em andamento';
 
   const dateStr = new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit',
@@ -587,55 +612,52 @@ export function generateShareOutputsDeterministic(
   const rawWhatsApp = [
     `💛 *Programa Quem Ama Cuida — Resumo da Semana (${dateStr})*`,
     ``,
-    `Seguimos cuidando com amor de *${totalBeneficiaries} crianças, adolescentes e famílias* nos territórios de Recife/PE!`,
+    `Seguimos cuidando com amor de *${totalBeneficiaries} crianças, adolescentes e famílias* em Recife/PE!`,
     ``,
-    `✨ *O que já entregamos:*`,
+    `✨ *Entregas concluídas:*`,
     completedList,
     ``,
     `🌱 *Nossos 3 eixos em movimento:*`,
-    `• Educação Infantil (CECRE 2–5 anos): ${cecreStats.done}/${cecreStats.total} ações concluídas`,
-    `• Cultura e Esporte (Ballet, Jiu-Jitsu, Capoeira, Música e Teatro): ${culturaStats.done}/${culturaStats.total} ações concluídas`,
-    `• Autonomia e Renda (Mulheres e Famílias): ${autonomiaStats.done}/${autonomiaStats.total} ações concluídas`,
-    recentHighlights ? `\n📝 *Registros recentes das oficinas:*\n${recentHighlights}` : '',
+    `• Educação Infantil (CECRE 2–5 anos): ${cecreStats.done}/${cecreStats.total} concluídas`,
+    `• Cultura e Esporte: ${culturaStats.done}/${culturaStats.total} concluídas`,
+    `• Autonomia e Renda: ${autonomiaStats.done}/${autonomiaStats.total} concluídas`,
+    recentHighlights ? `\n📝 *Registros recentes:*\n${recentHighlights}` : '',
     ``,
-    `Obrigado a cada educador(a), voluntário(a), família e parceiro(a) que faz essa rede acontecer! 🙌`,
-    `📲 Acompanhe: @programaquemamacuida`,
-    `🛡️ _Comunicação verificada pela trava de privacidade LGPD/ECA (sem exposição de dados pessoais de menores)._`,
+    `Obrigado a cada educador(a), voluntário(a), família e parceiro(a)! 🙌`,
+    `📲 @programaquemamacuida`,
   ]
     .filter((line) => line !== '')
     .join('\n');
 
   const rawBoletim = [
     `BOLETIM EXECUTIVO DE PRESTAÇÃO DE CONTAS — PROGRAMA QUEM AMA CUIDA`,
-    `Data de emissão: ${dateStr} | Território: Recife/PE | Gerado via CuidaSimples IA`,
+    `Data: ${dateStr} | Recife/PE`,
     `------------------------------------------------------------------`,
     `1. INDICADORES CONSOLIDADOS DE IMPACTO`,
-    `• Beneficiários ativos acompanhados: ${totalBeneficiaries} pessoas (crianças, adolescentes e famílias)`,
-    `• Entregas concluídas no ciclo: ${completedTasks.length} de ${tasks.length} frentes (${Math.round(
+    `• Beneficiários ativos acompanhados: ${totalBeneficiaries} pessoas`,
+    `• Oficinas e entregas concluídas: ${completedTasks.length} de ${tasks.length} (${Math.round(
       (completedTasks.length / Math.max(tasks.length, 1)) * 100
     )}%)`,
-    `• Frentes em execução/planejamento: ${activeTasks.length}`,
-    `• Saúde da equipe voluntária (${volunteers.length} educadores): ${
+    `• Atividades em andamento ou planejadas: ${activeTasks.length}`,
+    `• Equipe voluntária (${volunteers.length} pessoas): ${
       overloadedCount === 0
-        ? '100% dentro do teto saudável (≤12h/sem e ≤3 tarefas ativas)'
-        : `${overloadedCount} voluntário(s) em alerta de sobrecarga (rebalanceamento recomendado)`
+        ? '100% com carga equilibrada (até 12h/semana)'
+        : `${overloadedCount} pessoa(s) com carga acima de 12h/semana`
     }`,
     ``,
-    `2. AVANÇO POR EIXO ESTRATÉGICO`,
-    `• Educação Infantil (CECRE 2–5 anos): ${cecreStats.done}/${cecreStats.total} entregas concluídas`,
-    `• Cultura e Esporte: ${culturaStats.done}/${culturaStats.total} entregas concluídas`,
-    `• Autonomia e Renda: ${autonomiaStats.done}/${autonomiaStats.total} entregas concluídas`,
+    `2. PROGRESSO POR EIXO DE ATUAÇÃO`,
+    `• Educação Infantil (CECRE 2–5 anos): ${cecreStats.done}/${cecreStats.total} concluídas`,
+    `• Cultura e Esporte (Ballet, Jiu-Jitsu, Capoeira, Música, Teatro): ${culturaStats.done}/${culturaStats.total} concluídas`,
+    `• Autonomia e Renda (Mulheres e Apoio Psicossocial): ${autonomiaStats.done}/${autonomiaStats.total} concluídas`,
     ``,
-    `3. DESTAQUES OPERACIONAIS DO PERÍODO (ANONIMIZADOS)`,
+    `3. DESTAQUES DO PERÍODO (ANONIMIZADOS)`,
     recentHighlights ||
-      '• Rotinas semanais das oficinas e acompanhamento pedagógico executados conforme calendário territorial.',
+      '• Rotinas semanais das oficinas e acompanhamento pedagógico executados conforme planejado.',
     ``,
-    `4. GOVERNANÇA E CONFORMIDADE LGPD / ECA`,
-    `• Todos os indicadores são exclusivamente agregados, sem identificação nominal de menores ou dados sensíveis de saúde (Lei 13.709/2018 e Lei 8.069/1990).`,
-    `• Economia administrativa estimada: ~70% (~5h/semana redirecionadas ao atendimento direto).`,
+    `4. PROTEÇÃO DE DADOS (LGPD / ECA)`,
+    `• Indicadores estritamente agregados, sem identificação nominal de crianças ou dados de saúde.`,
   ].join('\n');
 
-  // Revalidação obrigatória pós-geração com trava LGPD
   const checkWhatsApp = sanitizeLGPD(rawWhatsApp);
   const checkBoletim = sanitizeLGPD(rawBoletim);
 
@@ -665,10 +687,6 @@ export function generateShareOutputsDeterministic(
   };
 }
 
-/**
- * Chamada híbrida do cliente: tenta POST /api/ai (Gemini / OpenAI / servidor)
- * e cai automaticamente no motor determinístico local caso offline.
- */
 export async function parseQuickLog(
   text: string,
   tasks: Task[],
