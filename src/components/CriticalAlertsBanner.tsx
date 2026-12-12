@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  AlertOctagon,
-  CheckCircle2,
-  Clock,
-  Sparkles,
-  UserPlus,
-  Users,
-} from 'lucide-react';
+import { AlertTriangle, Clock, Sparkles, UserPlus, Users } from 'lucide-react';
 import { CriticalAlert } from '@/types/cuidasimples';
 
 interface CriticalAlertsBannerProps {
@@ -19,106 +12,68 @@ export default function CriticalAlertsBanner({
   alerts,
   onResolveAlert,
 }: CriticalAlertsBannerProps) {
+  // Exibir somente se existirem alertas ativos
   if (alerts.length === 0) {
-    return (
-      <section
-        aria-label="Status dos alertas críticos"
-        className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 shadow-sm"
-      >
-        <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-          <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
-        </div>
-        <div>
-          <h2 className="text-base font-bold text-emerald-950">
-            Tudo sob controle! Nenhum alerta crítico no momento
-          </h2>
-          <p className="text-sm text-emerald-800 mt-0.5">
-            Todos os voluntários estão dentro do limite saudável (até 12h/semana e 3 tarefas ativas),
-            não há tarefas sem responsável e os prazos urgentes foram priorizados.
-          </p>
-        </div>
-      </section>
-    );
+    return null;
   }
 
   return (
     <section
-      aria-label="Alertas críticos da IA proativa"
-      className="bg-white border-2 border-red-200 rounded-2xl p-4 sm:p-5 shadow-sm"
+      aria-label="Alertas críticos da equipe"
+      className="bg-white border border-red-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0">
-            <AlertOctagon className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
-              Alertas Críticos — IA Proativa ({alerts.length})
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600">
-              Gargalos detectados automaticamente. Resolva cada item em 1 clique.
-            </p>
-          </div>
+      <div className="flex items-center gap-2.5">
+        <div className="w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0">
+          <AlertTriangle className="w-5 h-5" aria-hidden="true" />
         </div>
-        <span className="text-xs font-semibold px-3 py-1 rounded-full bg-red-50 text-red-800 border border-red-200">
-          Teto saudável: 12h/sem • 3 tarefas • SLA &lt; 48h
-        </span>
+        <div>
+          <h2 className="text-lg font-bold text-[#0F172A]">
+            Alertas Críticos ({alerts.length})
+          </h2>
+          <p className="text-sm text-slate-600">
+            Pontos de atenção que podem causar desgaste ou atraso. Resolva com 1 clique.
+          </p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {alerts.map((alert) => {
           const isOverload = alert.tipo === 'sobrecarga';
           const isDeadline = alert.tipo === 'prazo_critico';
-
-          const badgeStyles = isOverload
-            ? 'bg-red-100 text-red-900 border-red-200'
-            : isDeadline
-              ? 'bg-amber-100 text-amber-950 border-amber-300'
-              : 'bg-indigo-100 text-indigo-900 border-indigo-200';
+          const Icon = isOverload ? Users : isDeadline ? Clock : UserPlus;
 
           const badgeLabel = isOverload
-            ? 'Sobrecarga de Voluntário'
+            ? 'Sobrecarga'
             : isDeadline
-              ? 'Prazo Crítico (< 48h)'
-              : 'Sem Responsável';
-
-          const Icon = isOverload ? Users : isDeadline ? Clock : UserPlus;
+              ? 'Prazo urgente'
+              : 'Sem responsável';
 
           return (
             <article
               key={alert.id}
-              className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 flex flex-col justify-between gap-3.5"
+              className="rounded-xl border border-slate-200 bg-slate-50 p-4 flex flex-col justify-between gap-4"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border ${badgeStyles}`}
-                  >
-                    <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                    {badgeLabel}
-                  </span>
-                </div>
+              <div className="space-y-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-800">
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                  {badgeLabel}
+                </span>
 
-                <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-[#0F172A] leading-snug">
                   {alert.titulo}
                 </h3>
-                <p className="text-sm text-slate-700 mt-1 leading-relaxed">
-                  {alert.mensagem}
-                </p>
-
-                <div className="mt-3 p-2.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-700">
-                  <span className="font-semibold text-cuida-blue">Sugestão da IA: </span>
+                <p className="text-sm text-slate-700 leading-relaxed">
                   {alert.sugestao.descricaoAcao}
-                </div>
+                </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => onResolveAlert(alert)}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cuida-blue hover:bg-cuida-blueLight text-white font-semibold text-sm shadow-sm transition-colors"
+                className="w-full min-h-[44px] px-4 rounded-xl bg-[#EA580C] hover:bg-orange-700 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
               >
-                <Sparkles className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
-                Resolver / Redistribuir com IA
+                <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                Resolver em 1 Clique
               </button>
             </article>
           );

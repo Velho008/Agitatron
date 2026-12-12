@@ -1,235 +1,284 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   Copy,
   FileText,
+  Instagram,
   Loader2,
   MessageCircle,
+  RefreshCw,
   ShieldCheck,
-  X,
 } from 'lucide-react';
 import { ShareOutputs } from '@/types/cuidasimples';
 
-interface ShareImpactModalProps {
-  isOpen: boolean;
+interface ShareImpactViewProps {
   isLoading: boolean;
   outputs: ShareOutputs | null;
-  onClose: () => void;
+  hasManualEdit: boolean;
+  onManualEdit: () => void;
+  onRegenerate: () => void;
 }
 
-export default function ShareImpactModal({
-  isOpen,
+function buildInstagramCaption(whatsappText: string): string {
+  const cleaned = whatsappText
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/_([^_]+)_/g, '$1')
+    .trim();
+
+  return [
+    cleaned,
+    '',
+    '#ProgramaQuemAmaCuida #Recife #ImpactoSocial #EducacaoInfantil #CulturaEEsporte #AutonomiaERenda',
+  ].join('\n');
+}
+
+export default function ShareImpactView({
   isLoading,
   outputs,
-  onClose,
-}: ShareImpactModalProps) {
-  const [copiedKey, setCopiedKey] = useState<'whatsapp' | 'boletim' | null>(null);
+  hasManualEdit,
+  onManualEdit,
+  onRegenerate,
+}: ShareImpactViewProps) {
+  const [socialChannel, setSocialChannel] = useState<'whatsapp' | 'instagram'>('whatsapp');
+  const [whatsappDraft, setWhatsappDraft] = useState('');
+  const [instagramDraft, setInstagramDraft] = useState('');
+  const [boletimDraft, setBoletimDraft] = useState('');
+  const [copiedKey, setCopiedKey] = useState<'social' | 'boletim' | null>(null);
 
-  if (!isOpen) return null;
+  // Sincroniza campos editáveis sempre que a IA gerar ou regenerar os textos
+  useEffect(() => {
+    if (!outputs) return;
+    setWhatsappDraft(outputs.whatsappInstagram);
+    setInstagramDraft(buildInstagramCaption(outputs.whatsappInstagram));
+    setBoletimDraft(outputs.boletimExecutivo);
+  }, [outputs]);
 
-  async function copyText(content: string, key: 'whatsapp' | 'boletim') {
+  async function copyText(content: string, key: 'social' | 'boletim') {
     try {
       await navigator.clipboard.writeText(content);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 2500);
     } catch {
-      // Fallback silencioso para ambientes sem Clipboard API
       const textarea = document.createElement('textarea');
       textarea.value = content;
       document.body.appendChild(textarea);
       textarea.select();
       document.execCommand('copy');
       document.body.removeChild(textarea);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 2500);
     }
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 2500);
   }
 
+  const activeSocialText = socialChannel === 'whatsapp' ? whatsappDraft : instagramDraft;
+
   return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="share-modal-title"
-    >
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
-        {/* Cabeçalho do Modal */}
-        <div className="bg-cuida-blue text-white px-5 sm:px-6 py-4 flex items-center justify-between gap-3">
-          <div>
-            <h2 id="share-modal-title" className="text-lg sm:text-xl font-bold">
-              Compartilhar Impacto em 1 Clique — Dupla Saída Automática
-            </h2>
-            <p className="text-xs sm:text-sm text-sky-100 mt-0.5">
-              Textos prontos para a comunidade e para doadores/parceiros, revisados pela trava LGPD/ECA.
-            </p>
-          </div>
+    <section aria-label="Compartilhar e Relatórios" className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-[#0F172A]">
+            Compartilhar & Relatórios
+          </h1>
+          <p className="text-sm text-slate-600">
+            Textos gerados pela IA com base nas entregas reais. Edite livremente qualquer palavra antes de copiar.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          {hasManualEdit && (
+            <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+              Editado manualmente
+            </span>
+          )}
           <button
             type="button"
-            onClick={onClose}
-            className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors shrink-0"
-            aria-label="Fechar painel de compartilhamento"
+            onClick={onRegenerate}
+            disabled={isLoading}
+            className="min-h-[44px] px-4 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-[#1E3A8A] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
           >
-            <X className="w-5 h-5" />
+            <RefreshCw
+              className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            Regenerar com IA
           </button>
         </div>
-
-        {/* Corpo rolável */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5">
-          {isLoading || !outputs ? (
-            <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-600">
-              <Loader2 className="w-9 h-9 animate-spin text-cuida-blue" />
-              <p className="font-semibold text-base">
-                Gerando os dois formatos e validando conformidade LGPD/ECA...
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* Indicador Explícito de Proteção LGPD/ECA */}
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-emerald-950 font-bold text-sm sm:text-base">
-                    <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0" aria-hidden="true" />
-                    Trava de Privacidade LGPD/ECA Verificada
-                  </div>
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white text-emerald-900 border border-emerald-200">
-                    {outputs.lgpdReport.totalBloqueios > 0
-                      ? `${outputs.lgpdReport.totalBloqueios} dado(s) pessoal(is) bloqueado(s)`
-                      : 'Nenhum dado pessoal exposto • 100% agregado'}
-                  </span>
-                </div>
-
-                {outputs.lgpdReport.itensBloqueados.length > 0 ? (
-                  <div className="mt-3 space-y-1.5">
-                    <p className="text-xs sm:text-sm text-emerald-900">
-                      Os seguintes itens foram automaticamente interceptados e anonimizados antes da geração dos textos abaixo:
-                    </p>
-                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-xs">
-                      {outputs.lgpdReport.itensBloqueados.map((item, idx) => (
-                        <li
-                          key={`${item.categoria}-${idx}`}
-                          className="bg-white border border-emerald-200 rounded-lg px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 text-slate-800"
-                        >
-                          <span className="font-semibold text-emerald-900">
-                            {item.categoria}:
-                          </span>
-                          <span className="line-through text-red-700">{item.original}</span>
-                          <span>→</span>
-                          <span className="font-semibold text-emerald-700">
-                            {item.substituicao}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : (
-                  <p className="text-xs sm:text-sm text-emerald-900 mt-1.5">
-                    Todos os números apresentados são estritamente agregados. Nenhum nome próprio de menor, idade individual ou condição de saúde foi incluído nas saídas externas.
-                  </p>
-                )}
-              </div>
-
-              {/* Cards lado a lado */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                {/* Card 1: WhatsApp & Instagram */}
-                <div className="rounded-2xl border-2 border-orange-200 bg-orange-50/40 p-4 sm:p-5 flex flex-col justify-between gap-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <div className="w-9 h-9 rounded-xl bg-orange-100 text-cuida-orange flex items-center justify-center shrink-0">
-                          <MessageCircle className="w-5 h-5" aria-hidden="true" />
-                        </div>
-                        <div>
-                          <h3 className="text-base font-bold text-slate-900">
-                            Divulgação Comunitária
-                          </h3>
-                          <p className="text-xs text-slate-600">
-                            Pronto para WhatsApp das famílias e Instagram territorial
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800 bg-white border border-orange-200 rounded-xl p-4 leading-relaxed max-h-80 overflow-y-auto">
-                      {outputs.whatsappInstagram}
-                    </pre>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => copyText(outputs.whatsappInstagram, 'whatsapp')}
-                    className={`w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm shadow-sm transition-colors ${
-                      copiedKey === 'whatsapp'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-cuida-orange hover:bg-orange-700 text-white'
-                    }`}
-                  >
-                    {copiedKey === 'whatsapp' ? (
-                      <>
-                        <Check className="w-4 h-4" aria-hidden="true" />
-                        Texto Copiado!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4" aria-hidden="true" />
-                        Copiar Texto
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {/* Card 2: Boletim Executivo */}
-                <div className="rounded-2xl border-2 border-sky-200 bg-sky-50/40 p-4 sm:p-5 flex flex-col justify-between gap-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <div className="w-9 h-9 rounded-xl bg-sky-100 text-cuida-blue flex items-center justify-center shrink-0">
-                          <FileText className="w-5 h-5" aria-hidden="true" />
-                        </div>
-                        <div>
-                          <h3 className="text-base font-bold text-slate-900">
-                            Boletim Executivo de Prestação de Contas
-                          </h3>
-                          <p className="text-xs text-slate-600">
-                            Pronto para e-mail e relatórios a doadores e parceiros
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800 bg-white border border-sky-200 rounded-xl p-4 leading-relaxed max-h-80 overflow-y-auto">
-                      {outputs.boletimExecutivo}
-                    </pre>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => copyText(outputs.boletimExecutivo, 'boletim')}
-                    className={`w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm shadow-sm transition-colors ${
-                      copiedKey === 'boletim'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-cuida-blue hover:bg-cuida-blueLight text-white'
-                    }`}
-                  >
-                    {copiedKey === 'boletim' ? (
-                      <>
-                        <Check className="w-4 h-4" aria-hidden="true" />
-                        Relatório Copiado!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4" aria-hidden="true" />
-                        Copiar Relatório
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
       </div>
-    </div>
+
+      {isLoading && !outputs ? (
+        <div className="bg-white border border-slate-200 rounded-2xl p-12 flex flex-col items-center justify-center gap-3 text-slate-600">
+          <Loader2 className="w-7 h-7 animate-spin text-[#1E3A8A]" />
+          <p className="text-sm font-medium">Preparando textos com proteção LGPD/ECA...</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+          {/* Coluna Esquerda: Divulgação Comunitária (WhatsApp & Instagram editáveis) */}
+          <article className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-[#0F172A]">
+                    Divulgação Comunitária
+                  </h2>
+                  <p className="text-sm text-slate-600">
+                    Edite livremente para WhatsApp ou Instagram.
+                  </p>
+                </div>
+
+                <div
+                  className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 self-start sm:self-auto"
+                  role="tablist"
+                  aria-label="Canal comunitário"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={socialChannel === 'whatsapp'}
+                    onClick={() => setSocialChannel('whatsapp')}
+                    className={`min-h-[44px] px-3.5 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                      socialChannel === 'whatsapp'
+                        ? 'bg-white text-[#0F172A] shadow-sm'
+                        : 'text-slate-600 hover:text-[#0F172A]'
+                    }`}
+                  >
+                    <MessageCircle className="w-4 h-4 text-[#059669]" aria-hidden="true" />
+                    WhatsApp
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={socialChannel === 'instagram'}
+                    onClick={() => setSocialChannel('instagram')}
+                    className={`min-h-[44px] px-3.5 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                      socialChannel === 'instagram'
+                        ? 'bg-white text-[#0F172A] shadow-sm'
+                        : 'text-slate-600 hover:text-[#0F172A]'
+                    }`}
+                  >
+                    <Instagram className="w-4 h-4 text-[#EA580C]" aria-hidden="true" />
+                    Instagram
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="social-textarea" className="sr-only">
+                  Texto editável de divulgação comunitária
+                </label>
+                <textarea
+                  id="social-textarea"
+                  rows={13}
+                  value={activeSocialText}
+                  onChange={(e) => {
+                    onManualEdit();
+                    if (socialChannel === 'whatsapp') {
+                      setWhatsappDraft(e.target.value);
+                    } else {
+                      setInstagramDraft(e.target.value);
+                    }
+                  }}
+                  className="w-full rounded-xl border border-slate-300 focus:border-[#1E3A8A] focus:ring-2 focus:ring-blue-100 outline-none p-4 text-sm text-[#0F172A] leading-relaxed bg-slate-50 focus:bg-white transition-colors resize-y"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => copyText(activeSocialText, 'social')}
+              className={`w-full min-h-[48px] px-5 rounded-xl font-bold text-base inline-flex items-center justify-center gap-2 shadow-sm transition-colors ${
+                copiedKey === 'social'
+                  ? 'bg-[#059669] text-white'
+                  : 'bg-[#EA580C] hover:bg-orange-700 text-white'
+              }`}
+            >
+              {copiedKey === 'social' ? (
+                <>
+                  <Check className="w-5 h-5" aria-hidden="true" />
+                  Texto Copiado!
+                </>
+              ) : (
+                <>
+                  <Copy className="w-5 h-5" aria-hidden="true" />
+                  Copiar Texto ({socialChannel === 'whatsapp' ? 'WhatsApp' : 'Instagram'})
+                </>
+              )}
+            </button>
+          </article>
+
+          {/* Coluna Direita: Boletim Executivo editável */}
+          <article className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#1E3A8A] flex items-center justify-center shrink-0">
+                  <FileText className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-[#0F172A]">
+                    Boletim Executivo para Doadores e Parceiros
+                  </h2>
+                  <p className="text-sm text-slate-600">
+                    Métricas consolidadas por eixo, totalmente editável antes de enviar.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="boletim-textarea" className="sr-only">
+                  Texto editável do boletim executivo para doadores e parceiros
+                </label>
+                <textarea
+                  id="boletim-textarea"
+                  rows={13}
+                  value={boletimDraft}
+                  onChange={(e) => {
+                    onManualEdit();
+                    setBoletimDraft(e.target.value);
+                  }}
+                  className="w-full rounded-xl border border-slate-300 focus:border-[#1E3A8A] focus:ring-2 focus:ring-blue-100 outline-none p-4 text-sm text-[#0F172A] leading-relaxed bg-slate-50 focus:bg-white transition-colors resize-y"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => copyText(boletimDraft, 'boletim')}
+              className={`w-full min-h-[48px] px-5 rounded-xl font-bold text-base inline-flex items-center justify-center gap-2 shadow-sm transition-colors ${
+                copiedKey === 'boletim'
+                  ? 'bg-[#059669] text-white'
+                  : 'bg-[#1E3A8A] hover:bg-blue-900 text-white'
+              }`}
+            >
+              {copiedKey === 'boletim' ? (
+                <>
+                  <Check className="w-5 h-5" aria-hidden="true" />
+                  Relatório Copiado!
+                </>
+              ) : (
+                <>
+                  <Copy className="w-5 h-5" aria-hidden="true" />
+                  Copiar Relatório
+                </>
+              )}
+            </button>
+          </article>
+        </div>
+      )}
+
+      {/* Indicador discreto LGPD/ECA */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs sm:text-sm text-emerald-950">
+        <div className="flex items-center gap-2 font-medium">
+          <ShieldCheck className="w-4 h-4 text-[#059669] shrink-0" aria-hidden="true" />
+          <span>Dados pessoais de crianças protegidos automaticamente (LGPD/ECA)</span>
+        </div>
+        {outputs && outputs.lgpdReport.totalBloqueios > 0 && (
+          <span className="text-xs font-semibold text-[#059669]">
+            {outputs.lgpdReport.totalBloqueios}{' '}
+            {outputs.lgpdReport.totalBloqueios === 1
+              ? 'dado sensível protegido nesta sessão'
+              : 'dados sensíveis protegidos nesta sessão'}
+          </span>
+        )}
+      </div>
+    </section>
   );
 }

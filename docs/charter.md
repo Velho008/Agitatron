@@ -34,6 +34,35 @@ Ferramentas corporativas tradicionais (Jira, Trello complexo, planilhas) falham 
 - O educador ou coordenador escreve uma frase simples em linguagem natural (como faria no WhatsApp).
 - A IA atualiza o quadro visual, detecta e cria novas pendências, soma atendimentos, aplica a **trava automática LGPD/ECA**, monitora riscos de sobrecarga/prazo e deixa prontos os textos de divulgação comunitária e de prestação de contas executiva.
 
+### Valor Entregue, Personas Afetadas e Beneficiário Final
+- **O que está sendo entregue e qual o benefício real para a OSC:** não se trata apenas de um quadro de tarefas, mas de uma **capacidade contínua de gestão com previsibilidade**, que elimina ~70% do trabalho manual de relatórios (~5h/semana liberadas), protege os voluntários contra o esgotamento (*burnout*) e transforma a rotina diária em prestação de contas pronta para reter e ampliar patrocínios.
+- **Quem é o principal afetado (Personas Operacionais):** a **Coordenação da OSC** e os **Voluntários / Educadores** (são os usuários diretos que ganham alívio imediato de carga horária, clareza de prioridades e fim da digitação repetitiva).
+- **Quem se beneficia com a transparência (Personas Institucionais):** **Patrocinadores, Doadores e Parceiros**, que passam a receber indicadores regulares e auditáveis conectando investimento a impacto social real.
+- **Quem é o beneficiário final:** as **~275 crianças, adolescentes e famílias** atendidas pelo Programa Quem Ama Cuida em Recife/PE — que recebem oficinas mais contínuas, pontuais e conduzidas por educadores menos sobrecarregados e mais presentes na ponta.
+
+---
+
+## 2.1 Pilares e Objetivos Estratégicos do Projeto
+
+1. **Governança e Previsibilidade de Entregas (Capacidade de Gestão)**
+   - **Objetivo:** Estruturar o fluxo de trabalho da OSC com marcos claros, responsáveis definidos e alertas preventivos de prazo (`SLA < 48h`).
+   - **Impacto Esperado:** Garantir que a organização cumpra seu cronograma operacional e de projetos sem gargalos de última hora ou perda de oportunidades.
+
+2. **Equilíbrio Operacional e Retenção de Talentos (Redução de Sobrecarga)**
+   - **Objetivo:** Otimizar a alocação e a distribuição de horas entre a equipe fixa e os voluntários, dando visibilidade real da capacidade disponível de cada pessoa (teto saudável de `12h/semana` e `3 tarefas ativas`).
+   - **Impacto Esperado:** Evitar o esgotamento (*burnout*) das lideranças e voluntários-chave, distribuindo tarefas de forma justa e sustentável com rebalanceamento em 1 clique.
+
+3. **Transparência e Prestação de Contas Automatizada (Visibilidade Externa e Engajamento)**
+   - **Objetivo:** Gerar e distribuir relatórios periódicos (semanais e mensais) com indicadores de progresso e resultados para voluntários, parceiros e patrocinadores, protegidos pela trava LGPD/ECA.
+   - **Impacto Esperado:** Fortalecer a confiança institucional, manter os voluntários engajados e ampliar o potencial de captação e renovação de patrocínios.
+
+### Diretriz Transversal: Percepção Clara do Valor Entregue
+Para que a banca e a organização social enxerguem o impacto real da solução desde o primeiro contato, cada funcionalidade traduz tarefas operacionais em **resultados tangíveis (Outcomes)**, e não apenas em listas de atividades concluídas (Outputs):
+
+- **Para a Gestão da OSC:** em vez de apenas *"tarefas marcadas como feitas"*, evidencia o percentual de metas cumpridas no prazo e o tempo economizado na coordenação (`~5h/sem` poupadas com IA).
+- **Para os Voluntários:** evidencia o equilíbrio da carga horária (barras verde/amarelo/vermelho) e o impacto direto das horas dedicadas na ponta (ex.: número de beneficiários atendidos e oficinas viabilizadas).
+- **Para Patrocinadores e Parceiros:** entrega boletins executivos que conectam diretamente o recurso investido à transformação social gerada nos 3 eixos, facilitando a prestação de contas e justificando novos aportes.
+
 ---
 
 ## 3. Teoria da Mudança

@@ -5,14 +5,14 @@ export const BUSINESS_RULES = {
   LIMITE_TAREFAS_ATIVAS: 3,
   SLA_PRAZO_CRITICO_HORAS: 48,
   BENEFICIARIOS_BASE: 275,
-  HORAS_POUPADAS_BASE_SEMANA: 5.0,
+  HORAS_POUPADAS_BASE_SEMANA: 6.0,
 } as const;
 
 export const EIXOS_META: Record<Eixo, EixoMeta> = {
   educacao_infantil: {
     id: 'educacao_infantil',
     label: 'Educação Infantil (CECRE 2–5 anos)',
-    shortLabel: 'Educação Infantil',
+    shortLabel: 'CECRE 2–5 anos',
     description: 'Acolhimento diário, desenvolvimento infantil e alimentação no CECRE.',
     badgeBg: 'bg-sky-100',
     badgeText: 'text-sky-900',
@@ -22,7 +22,7 @@ export const EIXOS_META: Record<Eixo, EixoMeta> = {
     id: 'cultura_esporte',
     label: 'Cultura e Esporte',
     shortLabel: 'Cultura e Esporte',
-    description: 'Oficinas de Ballet, Jiu-Jitsu, Capoeira, Musicalização e Teatro.',
+    description: 'Ballet, Jiu-Jitsu, Capoeira, Musicalização e Teatro.',
     badgeBg: 'bg-orange-100',
     badgeText: 'text-orange-900',
     borderColor: 'border-orange-300',
@@ -31,7 +31,7 @@ export const EIXOS_META: Record<Eixo, EixoMeta> = {
     id: 'autonomia_renda',
     label: 'Autonomia e Renda',
     shortLabel: 'Autonomia e Renda',
-    description: 'Apoio psicossocial, qualificação profissional de mulheres e gestão de parceiros.',
+    description: 'Qualificação de Mulheres e Apoio Psicossocial.',
     badgeBg: 'bg-emerald-100',
     badgeText: 'text-emerald-900',
     borderColor: 'border-emerald-300',
@@ -58,7 +58,7 @@ export const SYNTHETIC_VOLUNTEERS: Volunteer[] = [
     limiteHoras: BUSINESS_RULES.LIMITE_HORAS_SEMANA,
     limiteTarefas: BUSINESS_RULES.LIMITE_TAREFAS_ATIVAS,
     avatarIniciais: 'AC',
-    corAvatar: 'bg-sky-700',
+    corAvatar: 'bg-[#1E3A8A]',
   },
   {
     id: 'vol-marcos',
@@ -80,7 +80,7 @@ export const SYNTHETIC_VOLUNTEERS: Volunteer[] = [
     limiteHoras: BUSINESS_RULES.LIMITE_HORAS_SEMANA,
     limiteTarefas: BUSINESS_RULES.LIMITE_TAREFAS_ATIVAS,
     avatarIniciais: 'BL',
-    corAvatar: 'bg-amber-600',
+    corAvatar: 'bg-[#EA580C]',
   },
   {
     id: 'vol-carlos',
@@ -91,7 +91,7 @@ export const SYNTHETIC_VOLUNTEERS: Volunteer[] = [
     limiteHoras: BUSINESS_RULES.LIMITE_HORAS_SEMANA,
     limiteTarefas: BUSINESS_RULES.LIMITE_TAREFAS_ATIVAS,
     avatarIniciais: 'CE',
-    corAvatar: 'bg-orange-700',
+    corAvatar: 'bg-amber-700',
   },
   {
     id: 'vol-fernanda',
@@ -102,7 +102,7 @@ export const SYNTHETIC_VOLUNTEERS: Volunteer[] = [
     limiteHoras: BUSINESS_RULES.LIMITE_HORAS_SEMANA,
     limiteTarefas: BUSINESS_RULES.LIMITE_TAREFAS_ATIVAS,
     avatarIniciais: 'FR',
-    corAvatar: 'bg-emerald-700',
+    corAvatar: 'bg-[#059669]',
   },
 ];
 
@@ -111,9 +111,11 @@ function hoursFromNowISO(hours: number, baseTimeMs: number): string {
 }
 
 /**
- * Gera as 9 tarefas sintéticas com prazos relativos à abertura do app:
- * - Educadora Ana Clara inicia propositalmente SOBRECARREGADA: 4 tarefas ativas = 15h/semana (>12h e >3 tarefas).
- * - "Prestação de Contas Mensal Parceiros" vence em 22h (<48h) -> alerta de prazo crítico.
+ * Gera as 9 tarefas sintéticas com prioridades (Alta, Média, Baixa) e prazos relativos:
+ * - Educadora Ana Clara inicia propositalmente SOBRECARREGADA: 4 tarefas ativas = 15h/semana.
+ *   Suas tarefas de prioridade Alta (Turma CECRE e Prestação de Contas) ficam protegidas na redistribuição,
+ *   enquanto Musicalização Infantil (Média, 4h) é sugerida para transferência.
+ * - "Prestação de Contas Mensal Parceiros" (Alta) vence em 22h (<48h) -> alerta de prazo crítico.
  * - "Oficina de Teatro" inicia sem responsável -> alerta de tarefa órfã.
  * - Soma de beneficiários ativos distribuídos nos 3 eixos = 275.
  */
@@ -127,6 +129,7 @@ export function createSyntheticTasks(baseTimeMs: number = Date.now()): Task[] {
       descricao:
         'Acolhimento diário, atividades lúdicas de coordenação motora e acompanhamento pedagógico da primeira infância.',
       eixo: 'educacao_infantil',
+      prioridade: 'Alta',
       status: 'em_andamento',
       responsavelId: 'vol-ana',
       horasEstimadas: 5,
@@ -140,6 +143,7 @@ export function createSyntheticTasks(baseTimeMs: number = Date.now()): Task[] {
       descricao:
         'Oficina semanal de ritmo, canto coletivo e percussão educativa com instrumentos reciclados.',
       eixo: 'cultura_esporte',
+      prioridade: 'Média',
       status: 'em_andamento',
       responsavelId: 'vol-ana',
       horasEstimadas: 4,
@@ -151,8 +155,9 @@ export function createSyntheticTasks(baseTimeMs: number = Date.now()): Task[] {
       id: 'task-prestacao',
       titulo: 'Prestação de Contas Mensal Parceiros',
       descricao:
-        'Consolidação dos indicadores agregados do mês, fotos autorizadas sem rosto de menores e envio aos apoiadores.',
+        'Consolidação dos indicadores agregados do mês e envio aos apoiadores.',
       eixo: 'autonomia_renda',
+      prioridade: 'Alta',
       status: 'em_andamento',
       responsavelId: 'vol-ana',
       horasEstimadas: 4,
@@ -164,8 +169,9 @@ export function createSyntheticTasks(baseTimeMs: number = Date.now()): Task[] {
       id: 'task-lanches',
       titulo: 'Logística de Lanches Sexta',
       descricao:
-        'Conferência de estoque de frutas, preparo da lista de compras e organização do lanche coletivo do CECRE.',
+        'Conferência de estoque de frutas, lista de compras e organização do lanche coletivo do CECRE.',
       eixo: 'educacao_infantil',
+      prioridade: 'Baixa',
       status: 'a_fazer',
       responsavelId: 'vol-ana',
       horasEstimadas: 2,
@@ -179,6 +185,7 @@ export function createSyntheticTasks(baseTimeMs: number = Date.now()): Task[] {
       descricao:
         'Ensaio de expressão corporal e coreografia comunitária para apresentação cultural do território.',
       eixo: 'cultura_esporte',
+      prioridade: 'Média',
       status: 'concluido',
       responsavelId: 'vol-beatriz',
       horasEstimadas: 3,
@@ -192,6 +199,7 @@ export function createSyntheticTasks(baseTimeMs: number = Date.now()): Task[] {
       descricao:
         'Treino educativo focado em disciplina, respeito mútuo e convivência saudável no tatame.',
       eixo: 'cultura_esporte',
+      prioridade: 'Média',
       status: 'em_andamento',
       responsavelId: 'vol-marcos',
       horasEstimadas: 4,
@@ -205,6 +213,7 @@ export function createSyntheticTasks(baseTimeMs: number = Date.now()): Task[] {
       descricao:
         'Vivência de capoeira, cantigas tradicionais e integração comunitária com crianças e adolescentes.',
       eixo: 'cultura_esporte',
+      prioridade: 'Média',
       status: 'em_andamento',
       responsavelId: 'vol-carlos',
       horasEstimadas: 4,
@@ -218,6 +227,7 @@ export function createSyntheticTasks(baseTimeMs: number = Date.now()): Task[] {
       descricao:
         'Jogos teatrais e contação de histórias locais para fortalecer comunicação e autoestima juvenil.',
       eixo: 'cultura_esporte',
+      prioridade: 'Baixa',
       status: 'a_fazer',
       responsavelId: null,
       horasEstimadas: 3,
@@ -229,8 +239,9 @@ export function createSyntheticTasks(baseTimeMs: number = Date.now()): Task[] {
       id: 'task-mulheres',
       titulo: 'Qualificação Profissional de Mulheres',
       descricao:
-        'Módulo prático de empreendedorismo comunitário, precificação artesanal e roda de apoio psicossocial.',
+        'Módulo prático de empreendedorismo comunitário e roda de apoio psicossocial.',
       eixo: 'autonomia_renda',
+      prioridade: 'Alta',
       status: 'em_andamento',
       responsavelId: 'vol-fernanda',
       horasEstimadas: 5,
@@ -245,8 +256,8 @@ export const QUICK_LOG_EXAMPLES = [
   {
     id: 'ex-capoeira-lgpd',
     badge: 'Teste LGPD + Nova Tarefa',
-    label: 'Capoeira + falta de criança + frutas',
-    text: 'Concluímos a roda de capoeira com 24 crianças hoje. O João Pedro, 4 anos, faltou por gripe e precisamos comprar frutas para sexta.',
+    label: 'Capoeira + falta de criança + lanches urgentes',
+    text: 'Finalizamos a roda de capoeira com 24 crianças hoje. O João Pedro, 4 anos, faltou por gripe e precisamos comprar lanches urgentes para amanhã.',
   },
   {
     id: 'ex-mulheres',
