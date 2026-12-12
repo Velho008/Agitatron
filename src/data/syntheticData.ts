@@ -1,4 +1,11 @@
-import { AppState, Eixo, EixoMeta, Task, Volunteer } from '@/types/cuidasimples';
+import {
+  AppState,
+  Eixo,
+  EixoMeta,
+  ExternalOrganization,
+  Task,
+  Volunteer,
+} from '@/types/cuidasimples';
 
 export const BUSINESS_RULES = {
   LIMITE_HORAS_SEMANA: 12,
@@ -52,6 +59,7 @@ export const SYNTHETIC_VOLUNTEERS: Volunteer[] = [
   {
     id: 'vol-ana',
     nome: 'Educadora Ana Clara',
+    email: 'ana.clara@demo.cuidasimples.org',
     papel: 'Coordenação & CECRE',
     especialidade: 'Educação Infantil e Gestão de Rotina',
     eixos: ['educacao_infantil', 'cultura_esporte', 'autonomia_renda'],
@@ -63,6 +71,7 @@ export const SYNTHETIC_VOLUNTEERS: Volunteer[] = [
   {
     id: 'vol-marcos',
     nome: 'Prof. Marcos Vinícius',
+    email: 'marcos.vinicius@demo.cuidasimples.org',
     papel: 'Educador Esportivo',
     especialidade: 'Jiu-Jitsu e Esporte Educacional',
     eixos: ['cultura_esporte'],
@@ -74,6 +83,7 @@ export const SYNTHETIC_VOLUNTEERS: Volunteer[] = [
   {
     id: 'vol-beatriz',
     nome: 'Voluntária Beatriz Lima',
+    email: 'beatriz.lima@demo.cuidasimples.org',
     papel: 'Arte-Educadora',
     especialidade: 'Ballet, Teatro e Musicalização',
     eixos: ['cultura_esporte', 'educacao_infantil'],
@@ -85,6 +95,7 @@ export const SYNTHETIC_VOLUNTEERS: Volunteer[] = [
   {
     id: 'vol-carlos',
     nome: 'Mestre Carlos Eduardo',
+    email: 'carlos.eduardo@demo.cuidasimples.org',
     papel: 'Mestre Cultural',
     especialidade: 'Capoeira e Vivência Comunitária',
     eixos: ['cultura_esporte'],
@@ -96,6 +107,7 @@ export const SYNTHETIC_VOLUNTEERS: Volunteer[] = [
   {
     id: 'vol-fernanda',
     nome: 'Assistente Social Fernanda Rocha',
+    email: 'fernanda.rocha@demo.cuidasimples.org',
     papel: 'Apoio Psicossocial & Parceiros',
     especialidade: 'Autonomia de Mulheres e Prestação de Contas',
     eixos: ['autonomia_renda', 'educacao_infantil'],
@@ -103,6 +115,30 @@ export const SYNTHETIC_VOLUNTEERS: Volunteer[] = [
     limiteTarefas: BUSINESS_RULES.LIMITE_TAREFAS_ATIVAS,
     avatarIniciais: 'FR',
     corAvatar: 'bg-emerald-700',
+  },
+];
+
+/**
+ * Organizações parceiras / doadores 100% sintéticos para demonstração do envio de relatórios em PDF.
+ */
+export const SYNTHETIC_EXTERNAL_ORGANIZATIONS: ExternalOrganization[] = [
+  {
+    id: 'org-rede-solidaria',
+    nome: 'Rede Solidária Recife (Fictícia)',
+    tipo: 'Doador Institucional',
+    email: 'parcerias@redesolidaria.demo.org',
+  },
+  {
+    id: 'org-instituto-infancia',
+    nome: 'Instituto Parceiro Primeira Infância (Fictício)',
+    tipo: 'Fundo de Apoio CECRE',
+    email: 'prestacao@institutoinfancia.demo.org',
+  },
+  {
+    id: 'org-conselho-local',
+    nome: 'Conselho Comunitário Territorial (Fictício)',
+    tipo: 'Parceiro Comunitário',
+    email: 'comunidade@conselhoterritorial.demo.org',
   },
 ];
 

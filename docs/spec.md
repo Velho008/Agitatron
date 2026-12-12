@@ -119,6 +119,22 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 
 ---
 
+### RF06 — Exportação de Relatórios em PDF (1 Clique)
+- **Cenário 6.1: Download de relatório em PDF com selo LGPD/ECA**
+  - **Dado** que a coordenação está no painel `Compartilhar Impacto (1 Clique)`
+  - **Quando** ela clica em `Baixar PDF` (no *Boletim Executivo*, na *Divulgação Comunitária* ou no *Relatório Completo*)
+  - **Então** a rota `POST /api/reports/pdf` deve aplicar `sanitizeLGPD()`, gerar um arquivo `.pdf` estruturado via `pdf-lib` (cabeçalho institucional, KPIs agregados, conteúdo formatado e rodapé com conformidade LGPD/ECA) e iniciar o download automaticamente, funcionando 100% offline.
+
+---
+
+### RF07 — Envio de Relatório PDF por E-mail (Voluntários e Organizações Externas)
+- **Cenário 7.1: Seleção de destinatários internos e externos**
+  - **Dado** que a coordenação está na seção `Enviar Relatório em PDF por E-mail` do painel `Compartilhar Impacto`
+  - **Quando** ela seleciona voluntários cadastrados, organizações parceiras sintéticas e/ou adiciona e-mails externos e clica em `Enviar Relatório PDF por E-mail`
+  - **Então** a rota `POST /api/reports/send` deve validar os destinatários, sanitizar todo o conteúdo via `sanitizeLGPD()`, gerar o PDF em memória e disparar o e-mail com o `.pdf` anexado via **Resend API** (quando `RESEND_API_KEY` estiver configurada) ou executar o **Modo Demo Offline** com retorno transparente do resumo e do arquivo gerado.
+
+---
+
 ## 4. Requisitos Não-Funcionais
 
 - **Usabilidade e Acessibilidade:** contraste mínimo WCAG AA, tipografia legível (`≥ 14px`), botões de ação com área de toque confortável para dispositivos móveis (`≥ 40px` de altura) e linguagem livre de jargão corporativo.

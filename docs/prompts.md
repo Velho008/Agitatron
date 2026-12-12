@@ -47,6 +47,35 @@ Entregas solicitadas:
 
 ---
 
+## Prompt #02 — Exportação de Relatórios em PDF e Envio por E-mail (RF06–RF07)
+
+- **Data / Hora:** 2026-12-12 11:20
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Implementar exportação em PDF dos relatórios de impacto (RF06) e envio por e-mail com anexo PDF para voluntários e/ou organizações externas (RF07) na branch `feat/pdf-email-reports`, preservando 100% dados sintéticos, funcionamento offline e trava obrigatória LGPD/ECA.
+
+### Prompt Utilizado
+```text
+crie uma banch e implemente a solucao  em uma nova branch
+```
+
+### Artefatos Criados ou Modificados
+- `package.json`, `package-lock.json` — Adicionada dependência `pdf-lib`.
+- `.env.example` — Variáveis opcionais `RESEND_API_KEY` e `REPORT_FROM_EMAIL`.
+- `src/types/cuidasimples.ts`, `src/data/syntheticData.ts` — E-mails sintéticos para voluntários e organizações externas parceiras + tipos de PDF/e-mail.
+- `src/lib/pdfGenerator.ts` — Gerador de PDF estruturado com `pdf-lib` e sanitização obrigatória `sanitizeLGPD()`.
+- `src/app/api/reports/pdf/route.ts` — Endpoint `POST /api/reports/pdf` para download de PDF.
+- `src/app/api/reports/send/route.ts` — Endpoint `POST /api/reports/send` híbrido (Resend REST API + fallback simulado offline).
+- `src/components/SendReportEmailPanel.tsx`, `src/components/ShareImpactModal.tsx`, `src/components/CuidaSimplesApp.tsx` — Interface de download de PDF e envio por e-mail.
+- `docs/spec.md`, `README.md`, `docs/prompts.md`, `docs/prompts_renato.md` — Atualização de especificação e auditoria.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado
+- [x] `npm run build` aprovado
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

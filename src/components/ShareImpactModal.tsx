@@ -4,18 +4,27 @@ import { useState } from 'react';
 import {
   Check,
   Copy,
+  Download,
   FileText,
   Loader2,
   MessageCircle,
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { ShareOutputs } from '@/types/cuidasimples';
+import SendReportEmailPanel from '@/components/SendReportEmailPanel';
+import {
+  ReportKind,
+  ReportMetricsSummary,
+  ShareOutputs,
+  Volunteer,
+} from '@/types/cuidasimples';
 
 interface ShareImpactModalProps {
   isOpen: boolean;
   isLoading: boolean;
   outputs: ShareOutputs | null;
+  volunteers: Volunteer[];
+  metrics: ReportMetricsSummary;
   onClose: () => void;
 }
 
@@ -23,11 +32,55 @@ export default function ShareImpactModal({
   isOpen,
   isLoading,
   outputs,
+  volunteers,
+  metrics,
   onClose,
 }: ShareImpactModalProps) {
   const [copiedKey, setCopiedKey] = useState<'whatsapp' | 'boletim' | null>(null);
+  const [downloadingKind, setDownloadingKind] = useState<ReportKind | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  async function handleDownloadPdf(kind: ReportKind) {
+    if (!outputs) return;
+    setPdfError(null);
+    setDownloadingKind(kind);
+    try {
+      const response = await fetch('/api/reports/pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reportKind: kind,
+          outputs,
+          metrics,
+        }),
+      });
+
+      if (!response.ok) {
+        setPdfError('Não foi possível gerar o PDF agora. Tente novamente.');
+        return;
+      }
+
+      const blob = await response.blob();
+      const disposition = response.headers.get('Content-Disposition') || '';
+      const match = disposition.match(/filename="([^"]+)"/);
+      const fileName = match?.[1] || `cuidasimples-${kind}.pdf`;
+
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      setPdfError('Erro de conexão ao baixar o PDF.');
+    } finally {
+      setDownloadingKind(null);
+    }
+  }
 
   async function copyText(content: string, key: 'whatsapp' | 'boletim') {
     try {
@@ -156,27 +209,42 @@ export default function ShareImpactModal({
                     </pre>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => copyText(outputs.whatsappInstagram, 'whatsapp')}
-                    className={`w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm shadow-sm transition-colors ${
-                      copiedKey === 'whatsapp'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-cuida-orange hover:bg-orange-700 text-white'
-                    }`}
-                  >
-                    {copiedKey === 'whatsapp' ? (
-                      <>
-                        <Check className="w-4 h-4" aria-hidden="true" />
-                        Texto Copiado!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4" aria-hidden="true" />
-                        Copiar Texto
-                      </>
-                    )}
-                  </button>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <button
+                      type="button"
+                      onClick={() => copyText(outputs.whatsappInstagram, 'whatsapp')}
+                      className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm shadow-sm transition-colors ${
+                        copiedKey === 'whatsapp'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-cuida-orange hover:bg-orange-700 text-white'
+                      }`}
+                    >
+                      {copiedKey === 'whatsapp' ? (
+                        <>
+                          <Check className="w-4 h-4" aria-hidden="true" />
+                          Texto Copiado!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-4 h-4" aria-hidden="true" />
+                          Copiar Texto
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadPdf('comunitario')}
+                      disabled={downloadingKind !== null}
+                      className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm bg-white hover:bg-orange-50 text-orange-900 border border-orange-300 transition-colors disabled:opacity-50"
+                    >
+                      {downloadingKind === 'comunitario' ? (
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Download className="w-4 h-4" aria-hidden="true" />
+                      )}
+                      Baixar PDF
+                    </button>
+                  </div>
                 </div>
 
                 {/* Card 2: Boletim Executivo */}
@@ -203,29 +271,62 @@ export default function ShareImpactModal({
                     </pre>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => copyText(outputs.boletimExecutivo, 'boletim')}
-                    className={`w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm shadow-sm transition-colors ${
-                      copiedKey === 'boletim'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-cuida-blue hover:bg-cuida-blueLight text-white'
-                    }`}
-                  >
-                    {copiedKey === 'boletim' ? (
-                      <>
-                        <Check className="w-4 h-4" aria-hidden="true" />
-                        Relatório Copiado!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4" aria-hidden="true" />
-                        Copiar Relatório
-                      </>
-                    )}
-                  </button>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <button
+                      type="button"
+                      onClick={() => copyText(outputs.boletimExecutivo, 'boletim')}
+                      className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm shadow-sm transition-colors ${
+                        copiedKey === 'boletim'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-cuida-blue hover:bg-cuida-blueLight text-white'
+                      }`}
+                    >
+                      {copiedKey === 'boletim' ? (
+                        <>
+                          <Check className="w-4 h-4" aria-hidden="true" />
+                          Relatório Copiado!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-4 h-4" aria-hidden="true" />
+                          Copiar Relatório
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadPdf('boletim')}
+                      disabled={downloadingKind !== null}
+                      className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm bg-white hover:bg-sky-50 text-sky-900 border border-sky-300 transition-colors disabled:opacity-50"
+                    >
+                      {downloadingKind === 'boletim' ? (
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Download className="w-4 h-4" aria-hidden="true" />
+                      )}
+                      Baixar PDF
+                    </button>
+                  </div>
                 </div>
               </div>
+
+              {pdfError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-800"
+                >
+                  {pdfError}
+                </div>
+              )}
+
+              {/* Envio do PDF por e-mail para voluntários e/ou organizações externas */}
+              <SendReportEmailPanel
+                volunteers={volunteers}
+                outputs={outputs}
+                metrics={metrics}
+                onDownloadPdf={handleDownloadPdf}
+                downloadingKind={downloadingKind}
+              />
             </>
           )}
         </div>

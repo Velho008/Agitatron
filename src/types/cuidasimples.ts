@@ -21,6 +21,7 @@ export interface EixoMeta {
 export interface Volunteer {
   id: string;
   nome: string;
+  email: string;
   papel: string;
   especialidade: string;
   eixos: Eixo[];
@@ -28,6 +29,54 @@ export interface Volunteer {
   limiteTarefas: number;
   avatarIniciais: string;
   corAvatar: string;
+}
+
+export interface ExternalOrganization {
+  id: string;
+  nome: string;
+  tipo: string;
+  email: string;
+}
+
+export type ReportKind = 'boletim' | 'comunitario' | 'completo';
+
+export interface ReportMetricsSummary {
+  totalBeneficiaries: number;
+  completedTasks: number;
+  totalTasks: number;
+  criticalAlertsCount: number;
+  horasPoupadasIA: number;
+}
+
+export interface ReportPdfRequest {
+  reportKind: ReportKind;
+  outputs: ShareOutputs;
+  metrics: ReportMetricsSummary;
+}
+
+export interface EmailRecipient {
+  email: string;
+  nome?: string;
+  tipo: 'voluntario' | 'organizacao_externa';
+}
+
+export interface SendReportEmailRequest {
+  reportKind: ReportKind;
+  outputs: ShareOutputs;
+  metrics: ReportMetricsSummary;
+  recipients: EmailRecipient[];
+  customNote?: string;
+}
+
+export interface SendReportEmailResult {
+  success: boolean;
+  mode: 'resend' | 'simulado_offline';
+  message: string;
+  fileName: string;
+  recipients: EmailRecipient[];
+  sentAtISO: string;
+  providerMessageId?: string;
+  lgpdRedactionsApplied: number;
 }
 
 export interface VolunteerWithLoad extends Volunteer {

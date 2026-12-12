@@ -8,7 +8,11 @@ import KanbanBoard from '@/components/KanbanBoard';
 import QuickLogCard from '@/components/QuickLogCard';
 import ShareImpactModal from '@/components/ShareImpactModal';
 import VolunteerLoadBar from '@/components/VolunteerLoadBar';
-import { BUSINESS_RULES, createInitialAppState } from '@/data/syntheticData';
+import {
+  BUSINESS_RULES,
+  SYNTHETIC_VOLUNTEERS,
+  createInitialAppState,
+} from '@/data/syntheticData';
 import {
   applyAlertResolution,
   computeVolunteerMetrics,
@@ -49,7 +53,16 @@ export default function CuidaSimplesApp() {
       if (saved) {
         const parsed = JSON.parse(saved) as AppState;
         if (parsed && Array.isArray(parsed.tasks) && Array.isArray(parsed.volunteers)) {
-          setState(parsed);
+          // Garante compatibilidade com estados salvos antes da adição do campo email
+          const volunteersWithEmail = parsed.volunteers.map((v) => {
+            if (v.email) return v;
+            const match = SYNTHETIC_VOLUNTEERS.find((sv) => sv.id === v.id);
+            return {
+              ...v,
+              email: match?.email ?? `${v.id}@demo.cuidasimples.org`,
+            };
+          });
+          setState({ ...parsed, volunteers: volunteersWithEmail });
         }
       }
     } catch {
@@ -339,6 +352,14 @@ export default function CuidaSimplesApp() {
         isOpen={isShareOpen}
         isLoading={isGeneratingShare}
         outputs={shareOutputs}
+        volunteers={state.volunteers}
+        metrics={{
+          totalBeneficiaries,
+          completedTasks,
+          totalTasks: state.tasks.length,
+          criticalAlertsCount: criticalAlerts.length,
+          horasPoupadasIA: state.horasPoupadasIA,
+        }}
         onClose={() => setIsShareOpen(false)}
       />
     </div>
