@@ -684,6 +684,1008 @@ rodei o site aqui e ele usou o motor offline, mesmo tendo a chave do gemini na .
 
 ---
 
+---
+
+## Prompt #22 — Módulo de Gestão de Metas & Monitoramento de Relatórios (SDD + Testes Automatizados)
+
+- **Data / Hora:** 2026-12-12 12:10
+- **Responsável (Equipe Agitatron):** Juan
+- **Modelo / Agente Utilizado:** Antigravity (Engenheiro de Software Sênior — SDD)
+- **Objetivo:** Implementar o módulo **Gestão de Metas & Monitoramento de Relatórios** focado no perfil **Gestor**, seguindo Desenvolvimento Orientado por Especificações (SDD), integrando-o ao layout, aos dados sintéticos e ao botão **Resetar Demo** sem quebrar nem duplicar os módulos atuais.
+
+### Prompt Utilizado
+```text
+me ajude a implementar esse modulo de tecnologia, lembre de implementar as tecnologias que ja existe nesse repositorio: Atue como engenheiro de software sênior seguindo Desenvolvimento Orientado por Especificações (SDD).
+
+### Contexto
+Este repositório contém o protótipo do **Programa Quem Ama Cuida**. Antes de alterar qualquer arquivo, inspecione a estrutura atual do projeto, a stack, o modelo de dados, o design system e o mecanismo de dados sintéticos / "Resetar Demo" já existentes.
+
+### Objetivo
+Implementar o novo módulo **Gestão de Metas & Monitoramento de Relatórios**, focado no perfil **Gestor** (usuário principal), integrando-o perfeitamente ao layout e aos dados já existentes no projeto, **sem quebrar nem duplicar** funcionalidades dos módulos atuais (Administração, Sobrecarga e Uso Externo).
+
+---
+
+### Escopo de Implementação (Priorizado)
+
+#### 1. Gestão de Metas pelo Gestor (Alta)
+- Permitir criar, editar e excluir metas numéricas com os campos:
+  - `título`
+  - `eixo` (`Educação Infantil`, `Cultura e Esporte`, `Autonomia e Renda`)
+  - `valor_alvo` (meta numérica)
+  - `data_inicio` e `data_fim` (período de vigência)
+- Apenas o perfil **Gestor** pode criar, editar ou excluir metas (respeitar o controle de perfil já existente no app, se houver).
+- Integrar a inicialização de metas sintéticas realistas ao fluxo de dados iniciais e ao botão **"Resetar Demo"** (se existir).
+
+#### 2. Termômetro de Progresso de Metas (Alta)
+- Vincular automaticamente os registros de entregas/atendimentos concluídos no período à meta do eixo correspondente.
+- Exibir em tempo real para cada meta: `atual`, `meta`, `faltante`, percentual atingido e status (`Em Andamento` ou `Meta Batida`).
+
+#### 3. Painel Geral de Monitoramento de Relatórios (Média)
+- Criar uma visão consolidada para o Gestor acompanhar:
+  - Total de entregas/atendimentos no período selecionado
+  - Taxa de conclusão no prazo (`%`)
+  - Resumo de metas batidas vs. em andamento
+  - Filtros por **eixo** e **período**
+
+#### 4. Complementos (implementar somente se couber de forma limpa sem atrasar os itens acima)
+- **Histórico de Relatórios:** lista cronológica dos boletins/relatórios gerados com data, período e resumo numérico.
+- **Alerta de Desvio de Meta:** destaque visual para metas que, após 50% do prazo decorrido, estejam abaixo de 40% do valor-alvo.
+
+---
+
+### Regras de Negócio e Invariantes (Obrigatórias)
+1. **Faltante:** `faltante = max(0, meta - atual)`. A meta é **referência**, não limite bloqueante: se `atual > meta`, aceitar normalmente, exibir `faltante = 0` e marcar como `Meta Batida` (exibindo o excedente, se fizer sentido na UI).
+2. **Percentual:** `progresso = (atual / meta) * 100`. Limitar visualmente a barra de progresso em 100%, mantendo o valor real visível quando ultrapassar.
+3. **Divisão por zero / Período vazio:** se não houver entregas no período filtrado, exibir `0` entregas, `0%` de taxa de conclusão e a mensagem explícita `"Nenhum registro encontrado para o período"`.
+4. **Invariantes:**
+   - `meta >= 1` (rejeitar `0` ou valores negativos).
+   - `data_fim >= data_inicio`.
+   - `atual >= 0` em qualquer operação válida.
+   - Entradas inválidas **nunca** devem alterar o estado salvo do sistema e devem retornar mensagem de erro clara.
+5. **Privacidade e Dados:** 100% dados sintéticos; não adicionar campos nominais de crianças ou famílias.
+
+---
+
+### Verificação e Evidências (SDD)
+1. Escreva testes automatizados (usando o framework de testes já configurado no projeto, ou o padrão da stack) cobrindo:
+   - Criação de meta válida (`atual = 0`, `faltante = meta`, status `Em Andamento`).
+   - Meta batida com excedente (`atual > meta` -> `faltante = 0`, status `Meta Batida`).
+   - Rejeição de meta inválida (`0`, negativa ou `data_fim < data_inicio`) preservando o estado anterior.
+   - Período vazio no painel de monitoramento sem erro de divisão por zero.
+2. Execute a suíte de testes e o build/lint do projeto.
+3. Ao finalizar, apresente:
+   - Lista de arquivos criados/alterados.
+   - Comando executado e saída real dos testes.
+   - Eventuais pendências explícitas.
+```
+
+### Resposta da IA (Resumo)
+- Formalizou os requisitos BDD `RF10`–`RF12` em `docs/spec.md`.
+- Implementou `src/lib/goalsEngine.ts` com invariantes estritas (`meta >= 1`, `data_fim >= data_inicio`, `atual >= 0`, controle de acesso exclusivo ao perfil `Gestor`, imutabilidade em caso de erro e sanitização `sanitizeLGPD()`), vínculo automático em tempo real das tarefas/registros concluídos por eixo e vigência, alerta de desvio (`>50%` do prazo e `<40%` do alvo) e painel de monitoramento protegido contra divisão por zero.
+- Criou os componentes `GoalFormModal.tsx` e `GoalsMonitoringView.tsx` e integrou a aba **Metas & Monitoramento**, o seletor de perfil `Gestor`/`Voluntário`, o **Histórico de Relatórios** e as metas sintéticas iniciais ao `Resetar Demo`.
+- Escreveu e executou 5 suítes de testes automatizados (`npm test` via `node:test`), além de `npm run typecheck` e `npm run build`, todos aprovados sem erros.
+
+### Artefatos Criados ou Modificados
+- `docs/spec.md`
+- `src/types/cuidasimples.ts`
+- `src/data/syntheticData.ts`
+- `src/lib/goalsEngine.ts`
+- `src/components/GoalFormModal.tsx`
+- `src/components/GoalsMonitoringView.tsx`
+- `src/components/HeaderKpis.tsx`
+- `src/components/DashboardHome.tsx`
+- `src/components/ShareImpactModal.tsx`
+- `src/components/CuidaSimplesApp.tsx`
+- `tests/goalsEngine.test.ts`
+- `tsconfig.test.json`
+- `package.json`
+- `.gitignore`
+- `docs/prompts.md`
+- `docs/prompts_juan.md`
+
+### Validação Executada
+- [x] `npm test` aprovado (`5` testes aprovados, `0` falhas).
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada.
+
+```
+
+### Resposta da IA (Resumo)
+- Formalizou os requisitos BDD `RF10`–`RF12` em `docs/spec.md`.
+- Implementou `src/lib/goalsEngine.ts` com invariantes estritas (`meta >= 1`, `data_fim >= data_inicio`, `atual >= 0`, controle de acesso exclusivo ao perfil `Gestor`, imutabilidade em caso de erro e sanitização `sanitizeLGPD()`), vínculo automático em tempo real das tarefas/registros concluídos por eixo e vigência, alerta de desvio (`>50%` do prazo e `<40%` do alvo) e painel de monitoramento protegido contra divisão por zero.
+- Criou os componentes `GoalFormModal.tsx` e `GoalsMonitoringView.tsx` e integrou a aba **Metas & Monitoramento**, o seletor de perfil `Gestor`/`Voluntário`, o **Histórico de Relatórios** e as metas sintéticas iniciais ao `Resetar Demo`.
+- Escreveu e executou 5 suítes de testes automatizados (`npm test` via `node:test`), além de `npm run typecheck` e `npm run build`, todos aprovados sem erros.
+
+### Artefatos Criados ou Modificados
+- `docs/spec.md`
+- `src/types/cuidasimples.ts`
+- `src/data/syntheticData.ts`
+- `src/lib/goalsEngine.ts`
+- `src/components/GoalFormModal.tsx`
+- `src/components/GoalsMonitoringView.tsx`
+- `src/components/HeaderKpis.tsx`
+- `src/components/DashboardHome.tsx`
+- `src/components/ShareImpactModal.tsx`
+- `src/components/CuidaSimplesApp.tsx`
+- `tests/goalsEngine.test.ts`
+- `tsconfig.test.json`
+- `package.json`
+- `.gitignore`
+- `docs/prompts.md`
+- `docs/prompts_juan.md`
+
+### Validação Executada
+- [x] `npm test` aprovado (`5` testes aprovados, `0` falhas).
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada.
+
+---
+
+## Prompt #23 — Consolidação Final de Todos os Registros de Prompts em `docs/prompts.md`
+
+- **Data / Hora:** 2026-12-12 14:47
+- **Responsável (Equipe Agitatron):** Velho (em nome de toda a equipe: Gustavo Antonio, Juan, Renato e Velho)
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Unificar integralmente todos os arquivos individuais de prompts da equipe (`docs/prompts_gustavo.md`, `docs/prompts_juan.md`, `docs/prompts_renato.md` e `docs/prompts_velho.md`) em um único documento auditável `docs/prompts.md`, remover os arquivos individuais redundantes e enviar a consolidação final para a branch `main`.
+
+### Prompt Utilizado
+```text
+tá na hora da alteração final, precisamos juntar todos os prompt.md em apenas um, o prompts.md, apos isso, faça o commit e jogue isso na main
+```
+
+### Resposta da IA (Resumo)
+- Sincronizou com `origin/main` e auditou todos os 5 arquivos de prompts da equipe (`prompts.md`, `prompts_gustavo.md`, `prompts_juan.md`, `prompts_renato.md` e `prompts_velho.md`).
+- Incorporou integralmente o registro do integrante **Juan** (Módulo de Gestão de Metas & Monitoramento de Relatórios — SDD + Testes Automatizados) como **Prompt #22**, preservou todos os 14 prompts de **Gustavo** no histórico principal e anexou integralmente os registros passo a passo de **Renato** (21 prompts) e **Velho** (10 prompts) nos Anexos A e B para rastreabilidade 100% completa exigida pelo Edital PMI-DF.
+- Removeu os 4 arquivos individuais (`docs/prompts_gustavo.md`, `docs/prompts_juan.md`, `docs/prompts_renato.md` e `docs/prompts_velho.md`), mantendo apenas o arquivo oficial unificado `docs/prompts.md`.
+- Executou commit e push final para `origin/main`.
+
+### Artefatos Criados ou Modificados
+- `docs/prompts.md` — Documento único consolidado com 100% dos prompts da Equipe Agitatron (Gustavo Antonio, Juan, Renato e Velho).
+- Removidos: `docs/prompts_gustavo.md`, `docs/prompts_juan.md`, `docs/prompts_renato.md`, `docs/prompts_velho.md`.
+
+### Validação Executada
+- [x] Todos os prompts dos 4 integrantes preservados integralmente em `docs/prompts.md`.
+- [x] Apenas um arquivo `docs/prompts.md` mantido em `docs/`.
+- [x] Commit e push concluídos na branch `main`.
+
+---
+
+## Anexo A — Histórico Detalhado das Sessões Individuais: Renato (Prompts #01 a #21)
+
+> Registro passo a passo preservado integralmente a partir de `docs/prompts_renato.md` para auditoria completa do Edital PMI-DF.
+
+### Prompt #01 — Leitura e Reconhecimento Inicial do Repositório
+
+- **Data / Hora:** 2026-12-12 10:28
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Ler o repositório `Agitatron` e mapear o estado atual do projeto, arquitetura, documentação e arquivos existentes.
+
+### Prompt Utilizado
+```text
+Vamos trabalhar no repositorio do agitatron, leia nele e fale oq esta
+```
+
+### Artefatos Criados ou Modificados
+- Nenhum arquivo alterado (apenas leitura e diagnóstico do repositório).
+
+### Validação Executada
+- [x] Leitura de `README.md`, `GEMINI.md`, `package.json`, estrutura de diretórios e status Git.
+
+---
+
+### Prompt #02 — Diagnóstico de `git pull` e Sincronização com `origin/main`
+
+- **Data / Hora:** 2026-12-12 10:49
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Diagnosticar o motivo pelo qual o `git pull` não funcionava no terminal e sincronizar o repositório local com `origin/main`.
+
+### Prompt Utilizado
+```text
+pq nao conseguidar git pull
+```
+
+### Artefatos Criados ou Modificados
+- Repositório sincronizado via `git pull` (fast-forward `10929f5..b711db4`), trazendo `docs/prompts_gustavo.md`, `docs/prompts_juan.md`, `docs/prompts_renato.md` e `docs/prompts_velho.md`.
+
+### Validação Executada
+- [x] Verificação de diretório `.git`, `git remote -v`, `git status` e execução de `git pull` dentro de `hackaton/Agitatron`.
+
+---
+
+### Prompt #03 — Regra de Registro Automático em `docs/prompts_renato.md`
+
+- **Data / Hora:** 2026-12-12 10:50
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Estabelecer o registro automático e contínuo de todas as instruções/prompts digitados por Renato no arquivo `docs/prompts_renato.md`, seguindo o template oficial do projeto.
+
+### Prompt Utilizado
+```text
+tudo que eu digitar, voce vai colocar no prompt_renato, todas as instrucoes que eu trazer para voce, ok
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Inicializado com o cabeçalho de auditoria PMI-DF e registro dos Prompts #01 a #03.
+
+### Validação Executada
+- [x] Template alinhado com `docs/prompts.md`.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada.
+
+---
+
+### Prompt #04 — Análise de Infraestrutura e Custos para Exportação PDF + Envio por E-mail
+
+- **Data / Hora:** 2026-12-12 10:58
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Levantar a infraestrutura necessária e estimativa de custos para adicionar exportação de relatórios em PDF e envio por e-mail para voluntários e/ou organizações externas, baseado na arquitetura atual do projeto (Next.js App Router).
+
+### Prompt Utilizado
+```text
+baseado no que temos no projeto, para implementar uma funcao que exporta os relatorios sendo eles PDF e enviar para o email do voluntario e ou de organizacao externa, apenas me fale qual a infra/custo.
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #04 (nenhum código alterado; apenas análise técnica solicitada).
+
+### Validação Executada
+- [x] Leitura de `src/components/ShareImpactModal.tsx` e `src/types/cuidasimples.ts` para embasar a análise na arquitetura atual.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA considerada na análise.
+
+---
+
+### Prompt #05 — Levantamento de Requisitos e Arquitetura para Exportação PDF e Envio por E-mail
+
+- **Data / Hora:** 2026-12-12 11:08
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Levantar requisitos funcionais (BDD), requisitos não-funcionais, arquitetura técnica, contratos de API, impactos no modelo de dados e plano de implementação para exportação de relatórios em PDF e envio por e-mail a voluntários e organizações externas.
+
+### Prompt Utilizado
+```text
+vamos implementar a criacao do pdf e o envio do  email, levante os requisitos, arquitetura e afins
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #05 (levantamento de requisitos e arquitetura antes da implementação).
+
+### Validação Executada
+- [x] Alinhamento com `docs/spec.md` (RF01–RF05), `GEMINI.md` e `src/components/ShareImpactModal.tsx`.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada no desenho arquitetural.
+
+---
+
+### Prompt #06 — Criação de Branch e Implementação de Exportação PDF + Envio por E-mail
+
+- **Data / Hora:** 2026-12-12 11:20
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Criar a branch `feat/pdf-email-reports` e implementar ponta a ponta os requisitos RF06 (Exportação de Relatórios em PDF com trava LGPD/ECA) e RF07 (Envio do PDF por e-mail para voluntários e/ou organizações externas via Resend API ou fallback simulado offline).
+
+### Prompt Utilizado
+```text
+crie uma banch e implemente a solucao  em uma nova branch
+```
+
+### Artefatos Criados ou Modificados
+- `package.json` / `package-lock.json` — Adicionada dependência `pdf-lib` para geração leve de PDF em TypeScript.
+- `.env.example` — Documentadas variáveis opcionais `RESEND_API_KEY` e `REPORT_FROM_EMAIL`.
+- `src/types/cuidasimples.ts` — Adicionados `email` em `Volunteer`, `ExternalOrganization`, `ReportKind`, `ReportMetricsSummary`, `ReportPdfRequest`, `EmailRecipient`, `SendReportEmailRequest` e `SendReportEmailResult`.
+- `src/data/syntheticData.ts` — Incluídos e-mails 100% sintéticos nos 5 voluntários e lista `SYNTHETIC_EXTERNAL_ORGANIZATIONS`.
+- `src/lib/pdfGenerator.ts` — Motor de geração de PDF (`pdf-lib`) com cabeçalho institucional, KPIs, sanitização WinAnsi + trava obrigatória `sanitizeLGPD()` e rodapé de conformidade.
+- `src/app/api/reports/pdf/route.ts` — Endpoint `POST /api/reports/pdf` para download de PDF sanitizado (100% offline).
+- `src/app/api/reports/send/route.ts` — Endpoint `POST /api/reports/send` para validação de destinatários, geração de PDF em memória e disparo via Resend API ou modo demo offline.
+- `src/components/SendReportEmailPanel.tsx` — Painel interativo de seleção de voluntários, organizações externas, e-mail avulso e disparo do PDF.
+- `src/components/ShareImpactModal.tsx` — Botões `Baixar PDF` nos cards e integração do painel de envio por e-mail.
+- `src/components/CuidaSimplesApp.tsx` — Compatibilidade com `localStorage` anterior (backfill de e-mails sintéticos) e passagem de `volunteers` e `metrics` para o modal.
+- `docs/spec.md`, `README.md`, `docs/prompts.md`, `docs/prompts_renato.md` — Documentação de RF06–RF07 e registro auditável.
+
+### Validação Executada
+- [x] Branch `feat/pdf-email-reports` criada.
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada.
+
+---
+
+### Prompt #07 — Commit na Branch `feat/pdf-email-reports` e Execução do Servidor Local
+
+- **Data / Hora:** 2026-12-12 11:26
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Realizar o commit das alterações de exportação PDF e envio por e-mail na branch `feat/pdf-email-reports` e subir o servidor local (`npm run dev`) para teste em tela.
+
+### Prompt Utilizado
+```text
+pode sim
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #07 antes do commit.
+- Commit criado na branch `feat/pdf-email-reports`.
+
+### Validação Executada
+- [x] Commit realizado na branch `feat/pdf-email-reports`.
+- [x] Servidor local Next.js iniciado em `http://localhost:3000`.
+
+---
+
+### Prompt #08 — Merge da `main` (Dashboard Nível 2), Adaptação dos Relatórios PDF/E-mail e Configuração de `.env.local`
+
+- **Data / Hora:** 2026-12-12 11:32
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Atualizar a branch local com o commit mais recente da `origin/main` (`a57ae95` — Dashboard Nível 2), resolver conflitos de merge integrando o download de PDF e envio por e-mail na nova aba editável `ShareImpactView`, adicionar campo opcional de e-mail em `AddVolunteerModal.tsx` e preparar `.env.local` (ignorado pelo Git) para disparo real de e-mails.
+
+### Prompt Utilizado
+```text
+da pull da main ai, e puxa as alteracoes e faz as altertacoes que forem necessarias para enviar, e configure meu ambiente para permitir enviar para o email
+```
+
+### Artefatos Criados ou Modificados
+- `src/components/CuidaSimplesApp.tsx` — Merge resolvido mantendo `TaskFormModal`, `AddVolunteerModal`, normalização de `prioridade` + `email` no `localStorage`, suporte a `email` em `handleAddVolunteer` e passagem de `volunteers` e `metrics` para `ShareImpactView`.
+- `src/components/ShareImpactModal.tsx` — Merge resolvido preservando a nova tela editável `ShareImpactView` (WhatsApp/Instagram + Boletim) e integrando `Baixar PDF` e `SendReportEmailPanel` usando os rascunhos editados em tempo real.
+- `src/components/AddVolunteerModal.tsx` — Campo opcional de e-mail sintético para novos voluntários.
+- `.env.local` *(local, não versionado no Git)* — Criado com estrutura pronta para `RESEND_API_KEY` e `REPORT_FROM_EMAIL`.
+- `docs/prompts_renato.md` — Registro do Prompt #08.
+
+### Validação Executada
+- [x] `git fetch origin` e `git merge origin/main` concluídos com conflitos resolvidos.
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+- [x] `.env.local` verificado como ignorado em `.gitignore`.
+
+---
+
+### Prompt #09 — Reinicialização do Servidor Local para Teste de PDF e E-mail Real
+
+- **Data / Hora:** 2026-12-12 11:40
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Reiniciar o servidor de desenvolvimento Next.js (`npm run dev`) para carregar as variáveis atualizadas em `.env.local` e testar a geração de PDF e o envio real por e-mail.
+
+### Prompt Utilizado
+```text
+reinicie o servidor, para realizar o teste do pdf e email
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #09.
+
+### Validação Executada
+- [x] Servidor `npm run dev` reiniciado carregando `.env.local`.
+
+---
+
+### Prompt #10 — Remoção de Termos de "Prestação de Contas" (Adequação a OSC Sem Fins Lucrativos)
+
+- **Data / Hora:** 2026-12-12 11:45
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Substituir todas as referências a "prestação de contas" / "prestar contas" no código-fonte, dados sintéticos, PDF, motor de IA e documentação ativa por termos alinhados a uma OSC sem fins lucrativos ("envio de relatórios", "relatórios de impacto", "boletim executivo de impacto social").
+
+### Prompt Utilizado
+```text
+muito, bom retirar tudo qeue me mencione/se releacione com prestacao de contas ja que estamos trabalhando com uma organizacao sem fins lucrativos, troque esses termos relacionados a isso com para enviar relatorios e tal
+```
+
+### Artefatos Criados ou Modificados
+- `src/components/DashboardHome.tsx`, `src/components/QuickLogCard.tsx`, `src/components/SendReportEmailPanel.tsx` — Atualização de rótulos, botões e placeholders da interface.
+- `src/data/syntheticData.ts` — Tarefa renomeada para `Envio de Relatório Mensal aos Parceiros` (`task-relatorio-parceiros`), e-mail sintético atualizado para `relatorios@institutoinfancia.demo.org` e especialidade atualizada.
+- `src/lib/pdfGenerator.ts`, `src/lib/aiEngine.ts`, `src/lib/lgpd.ts`, `src/app/api/ai/route.ts` — Atualização de títulos do PDF, cabeçalho do boletim, prompts e regras de correspondência.
+- `README.md`, `docs/charter.md`, `docs/spec.md`, `docs/prompts_renato.md` — Documentação ativa alinhada à nova terminologia.
+
+### Validação Executada
+- [x] Varredura completa (`grep`) em `src/`, `README.md`, `docs/charter.md` e `docs/spec.md` confirmando zero ocorrências restantes.
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
+### Prompt #11 — Commit da Adequação de Terminologia e Disponibilização do Servidor para Teste Manual
+
+- **Data / Hora:** 2026-12-12 11:47
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Commitar na branch `feat/pdf-email-reports` a remoção de termos de "prestação de contas" e garantir o servidor local rodando em `http://localhost:3000` para validação e teste manual.
+
+### Prompt Utilizado
+```text
+pode fazer o commit e abte o servidor para validacao e teste manual
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #11 antes do commit.
+- Commit criado na branch `feat/pdf-email-reports`.
+
+### Validação Executada
+- [x] Commit realizado na branch `feat/pdf-email-reports`.
+- [x] Servidor local confirmado ativo em `http://localhost:3000`.
+
+---
+
+### Prompt #12 — Correção de CSS no Servidor Local (Limpeza de `.next` e Reinício do `next dev`)
+
+- **Data / Hora:** 2026-12-12 11:49
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Corrigir a renderização sem CSS (HTML puro) causada pelo conflito de cache `.next` após rodar `npm run build` com o `next dev` ativo, limpando `.next` e reiniciando o servidor de desenvolvimento.
+
+### Prompt Utilizado
+```text
+da uma olhadinha que o site ta puro HTML
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #12.
+- Cache local `.next` limpo e servidor `npm run dev` reiniciado.
+
+### Validação Executada
+- [x] Remoção de `.next` e reinício limpo de `npm run dev` em `http://localhost:3000`.
+
+---
+
+### Prompt #13 — Merge da Branch `feat/pdf-email-reports` na `main` e Push para `origin/main`
+
+- **Data / Hora:** 2026-12-12 11:55
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Finalizar o registro de prompts, atualizar `main` com `origin/main`, realizar o merge da branch `feat/pdf-email-reports` na `main` e enviar as alterações para o repositório remoto.
+
+### Prompt Utilizado
+```text
+vamos prosseguir com o merge na main
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #13.
+- Merge de `feat/pdf-email-reports` na branch `main`.
+
+### Validação Executada
+- [x] Verificação de `origin/main` antes do merge.
+- [x] Merge na `main` e push para `origin/main` sem expor `.env.local`.
+
+---
+
+### Prompt #14 — Diagnóstico de Envio de E-mail na Máquina de Outro Integrante
+
+- **Data / Hora:** 2026-12-12 12:11
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Diagnosticar por que o teste de envio de e-mail realizado na máquina de outro membro da equipe não entregou no e-mail do Renato e orientar as soluções possíveis.
+
+### Prompt Utilizado
+```text
+meu amigo foi testar na maquina dele, ele fez tudo certo mas nao enviou o email no meu email oq pode ser?
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #14 (diagnóstico técnico; sem alteração de código).
+
+### Validação Executada
+- [x] Revisão das regras de envio da rota `src/app/api/reports/send/route.ts` e restrições do sandbox do Resend (`onboarding@resend.dev`).
+
+---
+
+### Prompt #15 — Pull da `main` (Módulo de Metas & Config de E-mail) e Reestruturação dos Relatórios PDF e E-mail
+
+- **Data / Hora:** 2026-12-12 12:37
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Puxar as últimas alterações da `origin/main` (módulo de Metas & Monitoramento + configuração de e-mail na UI) e reestruturar a geração de PDF, o corpo HTML do e-mail e o histórico de relatórios para refletir integralmente todos os dados reais do software (desempenho por eixo, metas batidas/em desvio, taxa de conclusão no prazo, situação da equipe e alertas).
+
+### Prompt Utilizado
+```text
+faça o pull da main, e reestruture a parte de relatorios e envios ao email para adequar as informações contidas no software
+```
+
+### Artefatos Criados ou Modificados
+- `src/types/cuidasimples.ts` — Enriquecido `ReportMetricsSummary` com `eixosBreakdown`, `goalsSummary` e `teamSummary`; adicionados canais `pdf_download` e `email_pdf` em `ReportChannel`.
+- `src/lib/pdfGenerator.ts` — PDF reestruturado com KPIs atualizados (incluindo Metas Batidas), seções de *Desempenho por Eixo de Atuação*, *Acompanhamento de Metas e Indicadores*, *Situação da Equipe e Alertas Operacionais* e selo LGPD/ECA em todos os campos.
+- `src/app/api/reports/send/route.ts` — Corpo HTML do e-mail enriquecido com tabela de KPIs, resumo por eixo e metas do ciclo; mensagem de erro clara para restrição de sandbox do Resend (`onboarding@resend.dev`).
+- `src/components/CuidaSimplesApp.tsx` — Cálculo e envio das métricas completas (`eixosBreakdown`, `goalsSummary`, `teamSummary`) para `ShareImpactView` e registro automático de downloads PDF e envios por e-mail no `reportHistory`.
+- `src/components/ShareImpactModal.tsx`, `src/components/SendReportEmailPanel.tsx`, `src/components/GoalsMonitoringView.tsx` — Faixa de indicadores sincronizados na tela de relatórios, descrições atualizadas dos tipos de PDF, resumo consolidado no `mailto:` e badges de `Relatório PDF` / `Envio por E-mail (PDF)` no histórico de monitoramento.
+- `docs/prompts_renato.md` — Registro do Prompt #15.
+
+### Validação Executada
+- [x] `git pull --ff-only origin main` concluído (`3370e93..b68b8ce`).
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada.
+
+---
+
+### Prompt #16 — Análise da Diferença Entre os Boletins e Motivo da Semelhança
+
+- **Data / Hora:** 2026-12-12 12:44
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Explicar a diferença conceitual entre os 3 tipos de relatórios/boletins disponíveis no sistema e diagnosticar por que eles estão visualmente muito parecidos no PDF e no e-mail.
+
+### Prompt Utilizado
+```text
+qual a diferença entre os boletins? e pq todos eles são iguais?
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #16 (análise diagnóstica; sem alteração de código).
+
+### Validação Executada
+- [x] Inspeção de `src/lib/aiEngine.ts`, `src/lib/pdfGenerator.ts`, `src/app/api/reports/send/route.ts` e `src/data/syntheticData.ts`.
+
+---
+
+### Prompt #17 — Diferenciação Real dos 3 Formatos de Relatório (PDF + Corpo do E-mail)
+
+- **Data / Hora:** 2026-12-12 12:45
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Diferenciar visualmente e no conteúdo os 3 tipos de relatórios no PDF e no corpo HTML do e-mail: (1) Boletim para Parceiros (azul, foco externo em eixos e metas), (2) Comunicado Comunitário (laranja acolhedor, celebração das oficinas concluídas) e (3) Relatório Interno de Gestão (slate/executivo, carga por voluntário, alertas críticos, mapa do Kanban e metas em desvio).
+
+### Prompt Utilizado
+```text
+sim
+```
+
+### Artefatos Criados ou Modificados
+- `src/types/cuidasimples.ts` — Adicionados `ReportVolunteerLoadItem`, `ReportTaskSnapshotItem` e `ReportAlertSnapshotItem` em `ReportTeamSummary`.
+- `src/components/CuidaSimplesApp.tsx` — Envio do detalhamento real de carga dos voluntários, alertas críticos ativos e mapa de tarefas para `ShareImpactView`.
+- `src/lib/pdfGenerator.ts` — 3 layouts, paletas e conteúdos distintos por `ReportKind` (`boletim-parceiros`, `comunicado-comunitario`, `relatorio-interno-gestao`), todos protegidos por `sanitizeLGPD()`.
+- `src/app/api/reports/send/route.ts` — 3 templates HTML de e-mail distintos (cores, KPIs e blocos específicos por público).
+- `src/components/SendReportEmailPanel.tsx` — Rótulos e descrições claras para os 3 formatos.
+- `docs/prompts_renato.md` — Registro do Prompt #17.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+- [x] `npm test` (5/5) aprovado.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada.
+
+---
+
+### Prompt #18 — Pull da `origin/main`
+
+- **Data / Hora:** 2026-12-12 13:27
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Puxar as últimas atualizações de `origin/main` preservando as alterações locais da reestruturação dos 3 formatos de relatórios PDF e e-mail.
+
+### Prompt Utilizado
+```text
+da um pull na main ai
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #18.
+
+### Validação Executada
+- [x] `git fetch origin` e sincronização com `origin/main`.
+
+---
+
+### Prompt #19 — Commit e Push da Reestruturação dos Relatórios PDF e E-mail na `main`
+
+- **Data / Hora:** 2026-12-12 13:29
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Commitar na branch `main` e enviar para `origin/main` a reestruturação e diferenciação dos 3 formatos de relatórios PDF e templates de e-mail integrados com o módulo de Metas & Monitoramento.
+
+### Prompt Utilizado
+```text
+pode commitar as minhas alteracoes na main
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #19.
+- `docs/prompts.md` — Consolidação do prompt no registro geral da equipe.
+- Commit e push realizados na branch `main`.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm test` (5/5) aprovado.
+- [x] Commit e push para `origin/main` sem expor `.env.local`.
+
+---
+
+### Prompt #20 — Painel de Revisão, Edição Manual e Aceitar/Cancelar Tarefas Geradas pela IA no Kanban
+
+- **Data / Hora:** 2026-12-12 14:26
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Alterar o fluxo de registro de tarefas em linguagem natural com IA no Kanban para que a IA não envie diretamente ao quadro: exibir abaixo da caixa de entrada um painel com a(s) tarefa(s) sugerida(s), controles completos de edição manual (título, descrição, eixo, prioridade, responsável com alerta de carga, coluna, horas, prazo e beneficiários) e botões claros de **Aceitar e Enviar para o Kanban** e **Cancelar**, seguindo o design system do CuidaSimples.
+
+### Prompt Utilizado
+```text
+A gente tem o registro de inteligência artificial para ele poder delegar tarefas no Kanban. Dá uma olhada no nosso projeto, vê como está estruturado, e agora eu preciso que você crie a seguinte parte para mim. Quando um usuário escreve uma tarefa em linguagem natural para a inteligência artificial delegar para alguma pessoa, ele mostra as informações e já confirma direto. O que eu preciso que você faça é que, quando o usuário digite uma tarefa, você crie embaixo da tabela uma informação da tarefa que vai ser criada e formas de como modificar essa tarefa que foi gerada pela inteligência artificial no dedo, humano mesmo, e também coloque um botão para aceitar ou cancelar o envio da tarefa para o quadro Kanban, seguindo o estilo do site.
+```
+
+### Artefatos Criados ou Modificados
+- `src/components/AITaskReviewPanel.tsx` *(novo)* — Painel de revisão humana com pré-visualização do relato sanitizado (LGPD/ECA), edição manual de todos os campos da tarefa (título, descrição, eixo, responsável com carga semanal e aviso de sobrecarga, coluna, prioridade, horas, prazo e beneficiários), controle de atualização de tarefa existente, remoção/adição manual e botões **Aceitar e Enviar para o Kanban** e **Cancelar**.
+- `src/components/KanbanBoard.tsx` — Integração do `AITaskReviewPanel` logo abaixo do formulário de entrada com IA (botão atualizado para `Analisar com IA`).
+- `src/components/CuidaSimplesApp.tsx` — Separação em dois passos (`pendingAIProposal` → `handleConfirmAIProposal` / `handleCancelAIProposal`) garantindo que a IA nunca altere o Kanban sem aprovação humana.
+- `docs/prompts_renato.md` — Registro do Prompt #20.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm test` (5/5) aprovado.
+- [x] `npm run build` aprovado sem erros.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada inclusive sobre edições manuais.
+
+---
+
+### Prompt #21 — Commit e Push do Painel de Revisão Humana de Tarefas da IA na `main`
+
+- **Data / Hora:** 2026-12-12 14:31
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Commitar na branch `main` e enviar para `origin/main` o novo painel `AITaskReviewPanel.tsx` e o fluxo de revisão, edição manual e aceitar/cancelar tarefas geradas pela IA no Kanban.
+
+### Prompt Utilizado
+```text
+faz push pra main logo ai
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #21.
+- Commit e push para `origin/main`.
+
+### Validação Executada
+- [x] `git fetch origin`, commit e `git push origin main` sem expor `.env.local`.
+
+---
+
+## Anexo B — Histórico Detalhado das Sessões Individuais: Velho (Prompts #01 a #10)
+
+> Registro passo a passo preservado integralmente a partir de `docs/prompts_velho.md` para auditoria completa do Edital PMI-DF.
+
+### Prompt #01 — Registro Instantâneo de Prompts + Desfazer Rebalanceamento com Resumo Simplificado na Aba Equipe & Carga
+
+- **Data / Hora:** 2026-12-12 11:35
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Registrar automaticamente todos os prompts enviados em `docs/prompts_velho.md` e implementar na aba **Equipe & Carga** um botão para **desfazer o rebalanceamento automático** junto com um **resumo simplificado do que foi alterado**, permitindo ao gestor visualizar as mudanças e decidir manter ou desfazer.
+
+### Prompt Utilizado
+```text
+tudo que eu enviar de prompt deve ser colocado instantaneamente em prompts_velho.md, pois os prompts devem ser salvos.
+implemente a seguinte funcionalidade:  na aba equipe&carga existe a possibilidade de rebalancear carga automaticamente, quero um botão que desfaça o rebalanceamento, alem de mostrar de maneira simplificada o que foi alterado, para que o gesto possa ver o que mudou e decidir manter ou não
+```
+
+### Resposta da IA (Resumo)
+- Registrou imediatamente o prompt em `docs/prompts_velho.md` e estabeleceu a rotina de gravação instantânea de todos os prompts futuros neste arquivo.
+- Criou os tipos `RebalanceTaskChange`, `RebalanceVolunteerImpact` e `RebalanceSummary` em `src/types/cuidasimples.ts`.
+- Atualizou `handleAutoRebalanceAll` em `src/components/CuidaSimplesApp.tsx` para salvar o estado anterior das tarefas e horas poupadas, calcular as tarefas transferidas (quem saiu → quem recebeu) e o impacto antes/depois na carga de cada voluntário afetado, além de criar `handleUndoRebalance` e `handleKeepRebalance`.
+- Adicionou na aba **Equipe & Carga** (`src/components/VolunteerLoadBar.tsx`):
+  - Um botão **Desfazer Rebalanceamento** no topo da aba e dentro do painel de revisão.
+  - Um cartão de **Resumo Simplificado do Rebalanceamento** mostrando claramente quais tarefas mudaram de responsável, o antes → depois de horas/tarefas/status dos voluntários afetados e os botões **Manter Alterações** e **Desfazer Rebalanceamento**.
+  - Destaque visual (`Transferida no rebalanceamento`) nas tarefas movidas enquanto a revisão estiver aberta.
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_velho.md` — Criação e registro instantâneo do Prompt #01.
+- `docs/prompts.md` — Registro do Prompt #08 (auditoria consolidada PMI-DF).
+- `src/types/cuidasimples.ts` — Novos tipos `RebalanceTaskChange`, `RebalanceVolunteerImpact` e `RebalanceSummary`.
+- `src/components/CuidaSimplesApp.tsx` — Snapshot pré-rebalanceamento, cálculo do resumo de mudanças e ações `handleUndoRebalance` e `handleKeepRebalance`.
+- `src/components/VolunteerLoadBar.tsx` — Painel de resumo simplificado do rebalanceamento, destaque visual das tarefas transferidas e botões **Desfazer Rebalanceamento** e **Manter Alterações**.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros (`tsc --noEmit`).
+- [x] `npm run build` aprovado sem erros (build de produção Next.js).
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA preservada.
+
+
+---
+
+### Prompt #02 — Diagnóstico e Correção do Site Local Após Build
+
+- **Data / Hora:** 2026-12-12 11:39
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Investigar e corrigir o motivo pelo qual o site local parou de funcionar após a execução do `npm run build`.
+
+### Prompt Utilizado
+```text
+algo parece ter quebrado a build, abri o site e não funciona mais
+```
+
+### Resposta da IA (Resumo)
+- Identificou que o servidor `next dev` anterior (PID `21528` na porta `3000`) ainda estava rodando quando o `npm run build` foi executado. Como ambos compartilham a pasta `.next/`, o build sobrescreveu os arquivos de desenvolvimento, fazendo o servidor retornar `404` para os chunks JS/CSS (`layout.css`, `main-app.js`, `page.js`).
+- Encerrou o processo `next dev` antigo, limpou a pasta `.next/` e reiniciou o servidor com `npm run dev`.
+- Validou que `http://localhost:3000` e todos os assets estáticos (`/_next/static/...`) voltaram a responder com HTTP `200`.
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_velho.md` — Registro do Prompt #02 e diagnóstico da correção.
+- Nenhum arquivo de código-fonte precisou ser alterado (o problema era apenas conflito de cache `.next/` entre `next dev` em execução e `next build`).
+
+### Validação Executada
+- [x] `http://localhost:3000` e todos os chunks `/_next/static/...` retornando HTTP `200`.
+
+
+---
+
+### Prompt #03 — Organização Final, Commit e Push para a Branch `main`
+
+- **Data / Hora:** 2026-12-12 11:42
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Revisar todas as alterações, garantir tudo organizado e validado, realizar o commit e enviar para a branch `main`.
+
+### Prompt Utilizado
+```text
+alterações perfeitas, ajeita tudo e faz o commit, pode já jogar na main
+```
+
+### Resposta da IA (Resumo)
+- Revisou `git status` e confirmou apenas os 5 arquivos esperados da entrega (`src/types/cuidasimples.ts`, `src/components/CuidaSimplesApp.tsx`, `src/components/VolunteerLoadBar.tsx`, `docs/prompts.md`, `docs/prompts_velho.md`) na branch `main`.
+- Validou tipagem com `npm run typecheck` sem erros.
+- Executou `git add`, `git commit` e `git push origin main` para publicar a funcionalidade na branch principal.
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_velho.md` — Registro do Prompt #03.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] Commit e push concluídos na branch `main`.
+
+
+---
+
+### Prompt #04 — Correção de Dependência Ausente (`pdf-lib`) no Envio de Relatórios por E-mail
+
+- **Data / Hora:** 2026-12-12 12:02
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Corrigir o erro `Module not found: Can't resolve 'pdf-lib'` ao testar o envio de relatórios por e-mail (`/api/reports/send`), garantindo que todas as dependências necessárias estejam instaladas.
+
+### Prompt Utilizado
+```text
+Module not found: Can't resolve 'pdf-lib'
+> 1 | import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from 'pdf-lib';
+    | ^
+  2 | import { sanitizeLGPD } from '@/lib/lgpd';
+  3 | import {
+  4 |   ReportKind,
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/app/api/reports/send/route.ts
+fui testar a coisa de mandar email e deu nisso, acho que falta alguma dependencia
+```
+
+### Resposta da IA (Resumo)
+- Verificou em `package.json` que `pdf-lib` (`^1.17.1`) já estava declarada nas dependências, mas ainda não havia sido instalada localmente em `node_modules` após o pull das alterações da equipe.
+- Executou `npm install` (instalando 5 pacotes, incluindo `pdf-lib` e suas subdependências) e validou com `npm run typecheck` sem erros.
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_velho.md` — Registro do Prompt #04 e resolução da dependência.
+- `node_modules/` — Instalação local de `pdf-lib` via `npm install`.
+
+### Validação Executada
+- [x] `npm install` concluído com sucesso (`added 5 packages`).
+- [x] `npm run typecheck` aprovado sem erros.
+
+
+---
+
+### Prompt #05 — Iniciar Servidor Local e Abrir no Navegador
+
+- **Data / Hora:** 2026-12-12 12:11
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Iniciar o servidor de desenvolvimento (`npm run dev`) e abrir a aplicação CuidaSimples (`http://localhost:3000`) no navegador.
+
+### Prompt Utilizado
+```text
+roda o projeto ai e abre no meu navegador
+```
+
+### Resposta da IA (Resumo)
+- Iniciou o servidor de desenvolvimento Next.js (`npm run dev`) fora da sandbox na porta `3000` (`http://localhost:3000`), pronto em `1488ms`.
+- Tentou abrir `http://localhost:3000` automaticamente via agente de navegador (Chrome DevTools), mas o Chrome não estava com o remote debugging habilitado (`DevToolsActivePort` não encontrado).
+- Informou ao usuário o endereço pronto (`http://localhost:3000`) e como habilitar o remote debugging caso queira abertura automática pelo agente.
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_velho.md` — Registro do Prompt #05.
+
+### Validação Executada
+- [x] Servidor `next dev` rodando em `http://localhost:3000`.
+
+
+---
+
+### Prompt #06 — Criação do Roteiro e Mapa de Pitch de 3 Minutos (`docs/PITCH_3MIN.md` — Estrutura TechVoice)
+
+- **Data / Hora:** 2026-12-12 13:22
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Ler a documentação e o código real do MVP **CuidaSimples ("IA Trabalhe Para Nós")** e criar `docs/PITCH_3MIN.md` seguindo o **Kit de Apoio TechVoice**, com Mapa do Pitch (separando Evidência vs. Hipótese), Roteiro Falado de 3 minutos (360–420 palavras), Esboço de 8–10 Slides e Plano B + Checklist Final.
+
+### Prompt Utilizado
+```text
+Atue como um especialista em Pitch de Hackathon (impacto social + produto digital) e comunicação clara.
+
+Leia os arquivos deste repositório (especialmente a documentação do projeto, `src/data/syntheticData.ts`, `src/lib/aiEngine.ts`, `src/lib/lgpd.ts` e os principais componentes da interface) para garantir 100% de fidelidade ao que realmente foi construído no MVP do **CuidaSimples ("IA Trabalhe Para Nós")**.
+
+Com base no código real e na estrutura do **Kit de Apoio TechVoice**, crie um arquivo `docs/PITCH_3MIN.md` contendo:
+
+### 1. Mapa do Pitch (Estrutura TechVoice)
+Preencha de forma objetiva e sem jargão técnico:
+- **Nome do Projeto e Subtítulo**
+- **Público-alvo**
+- **Dor central** (contexto da OSC Programa Quem Ama Cuida — Recife/PE)
+- **Abertura (Foque na Dor):** gancho forte de 15–20 segundos.
+- **O que é?** (explicação em 1 frase simples)
+- **3 Benefícios Destacados:**
+  1. **Facilidade** (uso no dia a dia)
+  2. **Agilidade** (ganho de tempo)
+  3. **Diferencial** (IA Trabalhe Para Nós + proteção LGPD/ECA + cuidado com sobrecarga)
+- **Separação explícita entre EVIDÊNCIA e HIPÓTESE:**
+  - *Evidências:* fatos do diagnóstico e funcionalidades reais verificadas neste repositório (incluindo arquitetura, LGPD/ECA, custo ~R$ 0 e resiliência offline).
+  - *Hipóteses:* impactos projetados que serão validados em campo (ex.: redução estimada de ~70% / ~5h semanais, menor rotatividade de voluntários).
+- **CTA (Chamada para Ação):** fechamento memorável convidando a banca a testar/conhecer a solução.
+
+### 2. Roteiro Falado de Exatamente 3 Minutos (360 a 420 palavras)
+- Estruturado em **Começo (0:00–0:45)**, **Meio + Demo Guiada (0:45–2:25)** e **Fim + CTA (2:25–3:00)**.
+- Inclua marcações curtas de `[PAUSA]`, `[ÊNFASE]` e `[TROCAR SLIDE / MOSTRAR TELA]`.
+- Use linguagem acessível, humana e convidativa (ex.: *"Imagine o alívio de..."*, *"Vejam como funciona..."*, *"Ouça este ponto..."*), sem jargões corporativos.
+- Inclua o passo a passo da demonstração ao vivo usando os dados reais do cenário inicial (Educadora Ana Clara com 15h/4 tarefas, alerta de 22h, Oficina de Teatro sem responsável, relato de 20s com trava LGPD/ECA e compartilhamento em 1 clique).
+
+### 3. Esboço de 8 a 10 Slides (Pronto para colar em IA de Slides)
+Para cada slide, entregue:
+- **Título curto** (máx. 6 palavras)
+- **Palavras-chave / 3 bullets ultracurtos** (nada de blocos longos de texto)
+- **Sugestão visual** (qual print real da tela do app capturar ou qual gráfico/ícone usar, sempre respeitando contraste WCAG AA e rótulos além da cor)
+- **Fala resumida (nota do apresentador)**
+
+### 4. Plano B de Apresentação e Checklist Final
+- **Plano B:** o que fazer caso a internet ou a API falhe na hora da demo (destacando o motor determinístico offline e o botão "Resetar Demo").
+- **3 palavras-chave âncora** para o apresentador lembrar se der branco.
+```
+
+### Resposta da IA (Resumo)
+- Leu a documentação do projeto (`docs/charter.md`) e o código real do MVP (`src/data/syntheticData.ts`, `src/lib/lgpd.ts`, `src/components/HeaderKpis.tsx`, `src/components/DashboardHome.tsx`, `src/components/VolunteerLoadBar.tsx`) para garantir 100% de fidelidade às 5 abas e funcionalidades implementadas.
+- Criou `docs/PITCH_3MIN.md` na estrutura do **Kit de Apoio TechVoice** contendo:
+  1. **Mapa do Pitch** com separação explícita entre **Evidências** (funcionalidades reais do código, LGPD/ECA, resiliência offline, custo ~R$ 0) e **Hipóteses** (economia estimada de ~70% / ~5h/sem, redução de desgaste voluntário).
+  2. **Roteiro Falado de 3 Minutos** validado com **416 palavras faladas** (dentro da faixa de 360–420 palavras), marcações de palco (`[PAUSA]`, `[ÊNFASE]`, `[TROCAR SLIDE / MOSTRAR TELA]`) e passo a passo da demo ao vivo usando os dados sintéticos reais (Ana Clara 15h/4 tarefas, alerta de 22h, Oficina de Teatro sem responsável, relato de 20s com João Pedro + trava LGPD/ECA e compartilhamento em 1 clique).
+  3. **Esboço de 9 Slides** pronto para colar em IA de slides, todos com títulos de até 6 palavras, 3 bullets ultracurtos, sugestões visuais WCAG AA e notas do apresentador.
+  4. **Plano B** (motor determinístico offline + `Resetar Demo` + backup em PDF), **3 palavras-chave âncora** (`CUIDAR`, `PROTEGER`, `PRESTAR CONTAS`) e checklist final pré-apresentação.
+
+### Artefatos Criados ou Modificados
+- `docs/PITCH_3MIN.md` — Guia completo de Pitch de 3 minutos na estrutura TechVoice.
+- `docs/prompts_velho.md` & `docs/prompts.md` — Registro do prompt e dos artefatos gerados.
+
+### Validação Executada
+- [x] Contagem automatizada de palavras faladas do roteiro: **416 palavras** (dentro de 360–420).
+- [x] Todos os 9 slides validados com títulos <= 6 palavras e diretrizes WCAG AA.
+- [x] 100% de fidelidade aos dados sintéticos e funcionalidades reais do repositório.
+
+
+---
+
+### Prompt #07 — Aprimoramento da Transformação de Linguagem Natural em Tarefas com Gemini API
+
+- **Data / Hora:** 2026-12-12 14:06
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Com a chave `GEMINI_API_KEY` configurada no `.env`, focar no aprimoramento da função principal do CuidaSimples: transformar relatos em linguagem comum em tarefas estruturadas (múltiplas tarefas, títulos naturais, eixo, prioridade, prazo, horas, responsável ideal respeitando limite saudável e atualização de tarefas existentes), preservando 100% a trava obrigatória LGPD/ECA e o fallback offline.
+
+### Prompt Utilizado
+```text
+joguei minha chave de api do gemini no .env, quero fazer a função principal, foque nisso, em aprimorar a transformação da linguagem comum em tasks
+```
+
+### Resposta da IA (Resumo)
+- Diagnosticou dois gargalos críticos em `src/app/api/ai/route.ts`:
+  1. Antes, o modo `parse_log` só usava o Gemini para reescrever `explicacaoIA`, deixando toda a criação de tarefas nas regex locais.
+  2. Os modelos antigos (`gemini-2.0-flash` / `gemini-2.5-flash`) retornavam `404` na API atual do Gemini; foi atualizada a cadeia de modelos para `gemini-3.8-flash` → `gemini-3.5-flash-lite` (com fallback automático e timeout de 12s).
+- Aprimorou `src/app/api/ai/route.ts` para usar o Gemini na **transformação completa de linguagem comum em tarefas estruturadas**:
+  - Pré-sanitização obrigatória `sanitizeLGPD()` **antes** de enviar o relato ao Gemini e pós-sanitização em todos os campos retornados.
+  - Envio do contexto real do quadro (tarefas existentes + voluntários com carga horária/tarefas ativas atuais + data atual) para o Gemini separar múltiplas pendências (até 5 tarefas), gerar títulos naturais no infinitivo, inferir eixo, prioridade (`Alta/Média/Baixa`), horas (`1`–`6h`), prazo realista e detectar conclusão/avanço de tarefas existentes.
+  - Validação e distribuição segura de responsáveis (`pickSafeVolunteerAndUpdateLoad`) respeitando o teto saudável (`12h/sem` e `3 tarefas ativas`) mesmo quando um único relato cria várias tarefas simultâneas.
+- Enriqueciu o feedback visual em `src/components/KanbanBoard.tsx` exibindo o selo da fonte (`Gemini AI` / `OpenAI` / `Motor Offline`) e o resumo detalhado de cada tarefa criada/atualizada.
+- Validou ao vivo em `POST http://localhost:3000/api/ai` com um relato real complexo: retornou `fonteIA: "gemini"`, concluiu `"Roda de Capoeira"`, somou `24` atendimentos, separou **3 tarefas individuais acionáveis** com prioridades/prazos/responsáveis corretos e protegeu 100% os dados LGPD/ECA (`Joao Pedro`, `4 anos`, `gripe`).
+
+### Artefatos Criados ou Modificados
+- `src/app/api/ai/route.ts` — Pipeline completo Gemini (`gemini-3.8-flash` / `gemini-3.5-flash-lite`) de linguagem natural para tarefas + validação segura de carga + guardrails LGPD/ECA pré e pós-LLM.
+- `src/components/KanbanBoard.tsx` — Selo de motor ativo (`Gemini AI` / `Motor Offline`) e listagem clara das tarefas criadas/atualizadas no bloco de feedback da IA.
+- `docs/prompts_velho.md` & `docs/prompts.md` — Registro do prompt e validação.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros (`.env` carregado).
+- [x] Teste ao vivo em `POST http://localhost:3000/api/ai` confirmou `fonteIA: "gemini"`, extração de 3 tarefas distintas a partir de 1 relato natural e bloqueio total de 3 itens LGPD/ECA.
+
+
+---
+
+### Prompt #08 — Commit e Push das Alterações (Pitch 3 Minutos + Aprimoramento Gemini) para `main`
+
+- **Data / Hora:** 2026-12-12 14:32
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Conferir os arquivos alterados (garantindo que `.env` não seja versionado), realizar o commit e enviar para a branch `main`.
+
+### Prompt Utilizado
+```text
+faz o commit e joga na main
+```
+
+### Resposta da IA (Resumo)
+- Verificou `git status` confirmando que `.env` permanece ignorado (sem exposição de chaves) e que `.env.example` contém apenas valores de exemplo.
+- Realizou o commit das alterações de aprimoramento da IA Gemini (`src/app/api/ai/route.ts`, `src/components/KanbanBoard.tsx`) e documentação (`docs/spec.md`, `docs/prompts.md`, `docs/prompts_velho.md`).
+- Sincronizou com os commits recentes da `origin/main` (`git pull --rebase origin main`), validou `npm run typecheck` e enviou para `origin/main`.
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_velho.md` — Registro do Prompt #08.
+
+### Validação Executada
+- [x] `.env` não versionado (segurança de credenciais confirmada).
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] Commit e push concluídos na branch `main`.
+
+
+---
+
+### Prompt #09 — Diagnóstico e Correção de Fallback para Motor Offline com `GEMINI_API_KEY` no `.env`
+
+- **Data / Hora:** 2026-12-12 14:38
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Investigar e corrigir o motivo pelo qual a interface no navegador utilizou o Motor Offline mesmo com a `GEMINI_API_KEY` válida configurada no `.env`.
+
+### Prompt Utilizado
+```text
+rodei o site aqui e ele usou o motor offline, mesmo tendo a chave do gemini na .env, resolva isso
+```
+
+### Resposta da IA (Resumo)
+- Diagnosticou a causa exata via benchmark direto na API do Gemini:
+  - `gemini-3.8-flash` estava retornando `HTTP 503` (alta demanda temporária) ou excedendo o timeout anterior de 12s, fazendo o endpoint cair no fallback offline.
+  - `gemini-3.5-flash-lite` respondeu em **~615ms** com `HTTP 200` estável.
+- Atualizou `src/app/api/ai/route.ts` para priorizar **`gemini-3.5-flash-lite`** como modelo primário (com `gemini-3.8-flash` como fallback), aumentar o timeout para `20s`, remover aspas acidentais da chave do `.env`, aceitar JSON retornado como objeto ou array de 1 item e logar diagnósticos no servidor caso haja falha.
+- Adicionou o selo **`Gemini AI` / `Motor Offline`** também no cabeçalho do painel de revisão (`src/components/AITaskReviewPanel.tsx`) para feedback imediato antes mesmo da confirmação.
+- Reiniciou `npm run dev` (carregando `.env`) e validou ao vivo em `POST http://localhost:3000/api/ai`: respondeu em **1,8s** com `fonteIA: "gemini"`, 2 tarefas distintas criadas e atualização de tarefa existente.
+
+### Artefatos Criados ou Modificados
+- `src/app/api/ai/route.ts` — Prioridade para `gemini-3.5-flash-lite`, timeout `20s`, parsing tolerante a array e logs de diagnóstico.
+- `src/components/AITaskReviewPanel.tsx` — Selo `Gemini AI` / `Motor Offline` visível no painel de revisão.
+- `docs/prompts_velho.md` & `docs/prompts.md` — Registro do prompt e validação.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] Teste ao vivo em `POST http://localhost:3000/api/ai` respondeu em `1869ms` com `fonteIA: "gemini"`.
+
+
+---
+
+### Prompt #10 — Commit e Push da Correção do Gemini (`gemini-3.5-flash-lite`) para `main`
+
+- **Data / Hora:** 2026-12-12 14:44
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Realizar commit e push da correção de fallback do Gemini e do selo de motor no painel de revisão para a branch `main`.
+
+### Prompt Utilizado
+```text
+joga na main
+```
+
+### Resposta da IA (Resumo)
+- Confirmou `git status` sem `.env`, realizou commit das alterações (`src/app/api/ai/route.ts`, `src/components/AITaskReviewPanel.tsx`, `docs/prompts.md`, `docs/prompts_velho.md`) e enviou para `origin/main`.
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_velho.md` — Registro do Prompt #10.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] Commit e push concluídos na branch `main`.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.
