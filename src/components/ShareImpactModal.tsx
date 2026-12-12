@@ -19,6 +19,9 @@ interface ShareImpactViewProps {
   hasManualEdit: boolean;
   onManualEdit: () => void;
   onRegenerate: () => void;
+  onRecordReportCopy?: (
+    channel: 'comunitario_whatsapp' | 'comunitario_instagram' | 'boletim_executivo'
+  ) => void;
 }
 
 function buildInstagramCaption(whatsappText: string): string {
@@ -40,6 +43,7 @@ export default function ShareImpactView({
   hasManualEdit,
   onManualEdit,
   onRegenerate,
+  onRecordReportCopy,
 }: ShareImpactViewProps) {
   const [socialChannel, setSocialChannel] = useState<'whatsapp' | 'instagram'>('whatsapp');
   const [whatsappDraft, setWhatsappDraft] = useState('');
@@ -67,6 +71,17 @@ export default function ShareImpactView({
       document.body.removeChild(textarea);
     }
     setCopiedKey(key);
+    if (onRecordReportCopy) {
+      if (key === 'boletim') {
+        onRecordReportCopy('boletim_executivo');
+      } else {
+        onRecordReportCopy(
+          socialChannel === 'whatsapp'
+            ? 'comunitario_whatsapp'
+            : 'comunitario_instagram'
+        );
+      }
+    }
     setTimeout(() => setCopiedKey(null), 2500);
   }
 

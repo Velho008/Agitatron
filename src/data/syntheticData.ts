@@ -1,4 +1,12 @@
-import { AppState, Eixo, EixoMeta, Task, Volunteer } from '@/types/cuidasimples';
+import type {
+  AppState,
+  Eixo,
+  EixoMeta,
+  Goal,
+  ReportHistoryEntry,
+  Task,
+  Volunteer,
+} from '../types/cuidasimples';
 
 export const BUSINESS_RULES = {
   LIMITE_HORAS_SEMANA: 12,
@@ -110,6 +118,14 @@ function hoursFromNowISO(hours: number, baseTimeMs: number): string {
   return new Date(baseTimeMs + hours * 60 * 60 * 1000).toISOString();
 }
 
+function daysFromNowYMD(daysOffset: number, baseTimeMs: number): string {
+  const target = new Date(baseTimeMs + daysOffset * 24 * 60 * 60 * 1000);
+  const year = target.getFullYear();
+  const month = String(target.getMonth() + 1).padStart(2, '0');
+  const day = String(target.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 /**
  * Gera as 9 tarefas sintéticas com prioridades (Alta, Média, Baixa) e prazos relativos:
  * - Educadora Ana Clara inicia propositalmente SOBRECARREGADA: 4 tarefas ativas = 15h/semana.
@@ -192,6 +208,7 @@ export function createSyntheticTasks(baseTimeMs: number = Date.now()): Task[] {
       prazoISO: hoursFromNowISO(120, baseTimeMs),
       beneficiariosImpactados: 34,
       ultimaAtualizacao: updatedNow,
+      concluidoEmISO: updatedNow,
     },
     {
       id: 'task-jiujitsu',
@@ -273,10 +290,111 @@ export const QUICK_LOG_EXAMPLES = [
   },
 ] as const;
 
+/**
+ * Metas sintéticas realistas distribuídas nos 3 eixos da OSC:
+ * - Cultura e Esporte (atendimentos): inicia como Meta Batida com excedente (34 / 30 -> 113,3%, faltante 0, +4 acima).
+ * - Educação Infantil (entregas): inicia Em Andamento dentro do prazo saudável (0 / 2).
+ * - Cultura e Esporte (entregas): inicia Em Andamento com 1 entrega concluída (1 / 4 -> 25%).
+ * - Autonomia e Renda (entregas): inicia Em Andamento com >50% do prazo decorrido e <40% atingido -> Alerta de Desvio ativo.
+ */
+export function createSyntheticGoals(baseTimeMs: number = Date.now()): Goal[] {
+  const nowISO = new Date(baseTimeMs).toISOString();
+
+  return [
+    {
+      id: 'goal-cultura-atendimentos',
+      titulo: 'Atendimentos Culturais e Esportivos da Semana',
+      eixo: 'cultura_esporte',
+      valor_alvo: 30,
+      data_inicio: daysFromNowYMD(-4, baseTimeMs),
+      data_fim: daysFromNowYMD(6, baseTimeMs),
+      unidade: 'atendimentos',
+      criadoEmISO: nowISO,
+      atualizadoEmISO: nowISO,
+    },
+    {
+      id: 'goal-cecre-entregas',
+      titulo: 'Entregas Pedagógicas e Nutricionais CECRE (2–5 anos)',
+      eixo: 'educacao_infantil',
+      valor_alvo: 2,
+      data_inicio: daysFromNowYMD(-2, baseTimeMs),
+      data_fim: daysFromNowYMD(10, baseTimeMs),
+      unidade: 'entregas',
+      criadoEmISO: nowISO,
+      atualizadoEmISO: nowISO,
+    },
+    {
+      id: 'goal-cultura-oficinas',
+      titulo: 'Oficinas de Cultura e Esporte Concluídas no Ciclo',
+      eixo: 'cultura_esporte',
+      valor_alvo: 4,
+      data_inicio: daysFromNowYMD(-3, baseTimeMs),
+      data_fim: daysFromNowYMD(11, baseTimeMs),
+      unidade: 'entregas',
+      criadoEmISO: nowISO,
+      atualizadoEmISO: nowISO,
+    },
+    {
+      id: 'goal-autonomia-desvio',
+      titulo: 'Qualificação de Mulheres e Prestação de Contas do Ciclo',
+      eixo: 'autonomia_renda',
+      valor_alvo: 3,
+      data_inicio: daysFromNowYMD(-16, baseTimeMs),
+      data_fim: daysFromNowYMD(4, baseTimeMs),
+      unidade: 'entregas',
+      criadoEmISO: nowISO,
+      atualizadoEmISO: nowISO,
+    },
+  ];
+}
+
+/**
+ * Histórico sintético inicial de relatórios e boletins gerados pela gestão (100% sem dados pessoais).
+ */
+export function createSyntheticReportHistory(
+  baseTimeMs: number = Date.now()
+): ReportHistoryEntry[] {
+  return [
+    {
+      id: 'rep-hist-semanal',
+      geradoEmISO: hoursFromNowISO(-48, baseTimeMs),
+      titulo: 'Boletim Executivo Semanal — Parceiros Institucionais',
+      canal: 'boletim_executivo',
+      periodoLabel: `${daysFromNowYMD(-9, baseTimeMs)} a ${daysFromNowYMD(-2, baseTimeMs)}`,
+      eixoFiltro: 'todos',
+      resumoNumerico: {
+        totalEntregas: 6,
+        totalAtendimentos: 184,
+        taxaNoPrazoPct: 100,
+        metasBatidas: 2,
+        totalMetas: 3,
+      },
+    },
+    {
+      id: 'rep-hist-comunitario',
+      geradoEmISO: hoursFromNowISO(-168, baseTimeMs),
+      titulo: 'Resumo Comunitário — Famílias e Território (WhatsApp)',
+      canal: 'comunitario_whatsapp',
+      periodoLabel: `${daysFromNowYMD(-16, baseTimeMs)} a ${daysFromNowYMD(-9, baseTimeMs)}`,
+      eixoFiltro: 'cultura_esporte',
+      resumoNumerico: {
+        totalEntregas: 4,
+        totalAtendimentos: 139,
+        taxaNoPrazoPct: 100,
+        metasBatidas: 1,
+        totalMetas: 1,
+      },
+    },
+  ];
+}
+
 export function createInitialAppState(baseTimeMs: number = Date.now()): AppState {
   return {
+    userRole: 'gestor',
     volunteers: SYNTHETIC_VOLUNTEERS,
     tasks: createSyntheticTasks(baseTimeMs),
+    goals: createSyntheticGoals(baseTimeMs),
+    reportHistory: createSyntheticReportHistory(baseTimeMs),
     activityLogs: [],
     lgpdHistory: [],
     atendimentosRegistradosHoje: 0,

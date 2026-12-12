@@ -34,8 +34,12 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 
 ### Entidades Principais (`src/types/cuidasimples.ts`)
 - **`Eixo`:** `'educacao_infantil' | 'cultura_esporte' | 'autonomia_renda'`
+- **`UserRole`:** `'gestor' | 'voluntario'` *(perfil ativo na interface; apenas `'gestor'` possui permissão de escrita no módulo de metas).*
 - **`Volunteer`:** `id`, `nome`, `papel`, `especialidade`, `eixos`, `limiteHoras` (`12`), `limiteTarefas` (`3`), `avatarIniciais`, `corAvatar` *(carga semanal e tarefas ativas são calculadas dinamicamente a partir das tarefas não concluídas).*
-- **`Task`:** `id`, `titulo`, `descricao`, `eixo`, `status` (`a_fazer` | `em_andamento` | `concluido`), `responsavelId` (`string | null`), `horasEstimadas`, `prazoISO`, `beneficiariosImpactados`, `criadoPorIA`, `ultimaAtualizacao`.
+- **`Task`:** `id`, `titulo`, `descricao`, `eixo`, `prioridade`, `status` (`a_fazer` | `em_andamento` | `concluido`), `responsavelId` (`string | null`), `horasEstimadas`, `prazoISO`, `beneficiariosImpactados`, `criadoPorIA`, `ultimaAtualizacao`, `concluidoEmISO?`.
+- **`Goal`:** `id`, `titulo`, `eixo`, `valor_alvo` (`>= 1`), `data_inicio` (`YYYY-MM-DD`), `data_fim` (`YYYY-MM-DD >= data_inicio`), `unidade` (`'entregas' | 'atendimentos'`), `criadoEmISO`, `atualizadoEmISO`.
+- **`GoalProgress`:** `goal`, `atual` (`>= 0`), `meta` (`>= 1`), `faltante` (`max(0, meta - atual)`), `excedente` (`max(0, atual - meta)`), `progressoPercentual` (`(atual / meta) * 100`), `progressoBarra` (`min(100, progressoPercentual)`), `status` (`'Em Andamento' | 'Meta Batida'`), `prazoDecorridoPct`, `alertaDesvio` (`prazoDecorridoPct > 50 && progressoPercentual < 40`).
+- **`ReportHistoryEntry`:** `id`, `geradoEmISO`, `titulo`, `canal`, `periodoLabel`, `eixoFiltro`, `resumoNumerico` (`totalEntregas`, `totalAtendimentos`, `taxaNoPrazoPct`, `metasBatidas`, `totalMetas`).
 - **`CriticalAlert`:** `id`, `tipo` (`sobrecarga` | `prazo_critico` | `sem_responsavel`), `severidade` (`alta` | `critica`), `titulo`, `mensagem`, `volunteerId?`, `taskId?`, `sugestao` (contém a ação executável em 1 clique).
 - **`LGPDSanitizationResult`:** `originalText`, `sanitizedText`, `hadSensitiveData`, `redactedItems` (`original`, `categoria`, `substituicao`).
 
@@ -152,6 +156,42 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
   - **Dado** que a aba `Compartilhar & Relatórios` exibe os textos pré-preenchidos pela IA em campos `<textarea>` editáveis (Divulgação Comunitária com divisão WhatsApp/Instagram e Boletim Executivo para Doadores e Parceiros)
   - **Quando** a gestora edita manualmente qualquer frase no boletim, alterna de aba e retorna
   - **Então** a edição manual deve permanecer preservada com indicador `Editado manualmente` até que ela opte explicitamente por clicar em `Regenerar com IA` ou `Resetar Demo`.
+
+---
+
+### RF10 — Gestão de Metas pelo Perfil Gestor (`Metas & Monitoramento`)
+- **Cenário 10.1: Criação, edição e exclusão de meta válida pelo Gestor**
+  - **Dado** que o usuário ativo está no perfil `Gestor` na aba `Metas & Monitoramento`
+  - **Quando** ele cria ou edita uma meta informando `título`, `eixo` (`Educação Infantil`, `Cultura e Esporte` ou `Autonomia e Renda`), `valor_alvo >= 1` e vigência com `data_fim >= data_inicio`
+  - **Então** a meta deve ser higienizada pela trava `sanitizeLGPD()`, salva no estado persistente (`localStorage`), inicializada com `atual = 0`, `faltante = valor_alvo` e status `Em Andamento` caso não haja entregas no período, e restaurada às metas sintéticas originais ao acionar `Resetar Demo`.
+- **Cenário 10.2: Rejeição de entradas inválidas e restrição por perfil sem mutação de estado**
+  - **Dado** um estado válido de metas salvas
+  - **Quando** ocorre tentativa de salvar meta com `valor_alvo <= 0`, `data_fim < data_inicio`, título vazio, ou quando o perfil ativo é `Voluntário` (`role !== 'gestor'`)
+  - **Então** a operação deve ser rejeitada com mensagem de erro clara e o estado salvo anterior deve permanecer 100% inalterado.
+
+---
+
+### RF11 — Termômetro de Progresso de Metas e Alerta de Desvio
+- **Cenário 11.1: Vínculo automático de entregas/atendimentos concluídos e excedente não bloqueante**
+  - **Dado** que existem metas vigentes por eixo e o usuário conclui tarefas no Kanban ou registra atividades concluídas com IA dentro do período `[data_inicio, data_fim]`
+  - **Quando** o termômetro de metas é calculado
+  - **Então** o sistema deve vincular automaticamente as entregas/atendimentos concluídos do eixo correspondente, exibindo `atual`, `meta`, `faltante = max(0, meta - atual)`, `progresso = (atual / meta) * 100` (com barra visual limitada em `100%` e percentual real visível) e status `Meta Batida` sempre que `atual >= meta` (exibindo o excedente quando `atual > meta`).
+- **Cenário 11.2: Alerta visual de desvio de meta**
+  - **Dado** uma meta ainda `Em Andamento` cujo prazo de vigência já transcorreu mais de `50%`
+  - **Quando** o percentual atingido estiver abaixo de `40%` do `valor_alvo`
+  - **Então** o cartão da meta deve exibir destaque visual de **Alerta de Desvio de Meta** para ação preventiva da gestão.
+
+---
+
+### RF12 — Painel Geral de Monitoramento e Histórico de Relatórios
+- **Cenário 12.1: Consolidação filtrada por eixo e período com proteção contra divisão por zero**
+  - **Dado** que o Gestor acessa o Painel de Monitoramento na aba `Metas & Monitoramento` e seleciona filtros de `eixo` e `período`
+  - **Quando** existem entregas concluídas no recorte selecionado
+  - **Então** o painel deve exibir o total de entregas e atendimentos no período, a taxa de conclusão no prazo (`%`) e o resumo de metas batidas vs. em andamento; e **quando** não houver nenhuma entrega no período filtrado, deve exibir `0` entregas, `0%` de taxa de conclusão e a mensagem explícita `"Nenhum registro encontrado para o período"`, sem erro de divisão por zero.
+- **Cenário 12.2: Histórico cronológico de relatórios gerados**
+  - **Dado** que boletins/relatórios foram gerados ou copiados na aplicação
+  - **Quando** o Gestor consulta a seção `Histórico de Relatórios`
+  - **Então** o sistema deve listar os registros em ordem cronológica contendo data/hora, período avaliado e resumo numérico consolidado.
 
 ---
 

@@ -310,6 +310,67 @@ implemente a seguinte funcionalidade:  na aba equipe&carga existe a possibilidad
 
 ---
 
+## Prompt #09 — Módulo de Gestão de Metas & Monitoramento de Relatórios (SDD + Testes Automatizados)
+
+- **Data / Hora:** 2026-12-12 12:10
+- **Responsável (Equipe Agitatron):** Juan
+- **Modelo / Agente Utilizado:** Antigravity (Engenheiro de Software Sênior — SDD)
+- **Objetivo:** Implementar o módulo **Gestão de Metas & Monitoramento de Relatórios** orientado ao perfil **Gestor** seguindo Desenvolvimento Orientado por Especificações (SDD), contemplando CRUD de metas por eixo com invariantes estritas e controle de perfil, termômetro de progresso em tempo real com excedente não bloqueante e alerta de desvio (`>50%` do prazo e `<40%` do valor-alvo), painel consolidado de monitoramento com filtros por eixo/período e proteção contra divisão por zero, histórico cronológico de relatórios, integração ao `Resetar Demo` e suíte de testes automatizados (`RF10`–`RF12`).
+
+### Prompt Utilizado
+```text
+me ajude a implementar esse modulo de tecnologia, lembre de implementar as tecnologias que ja existe nesse repositorio: Atue como engenheiro de software sênior seguindo Desenvolvimento Orientado por Especificações (SDD).
+
+### Contexto
+Este repositório contém o protótipo do Programa Quem Ama Cuida. Antes de alterar qualquer arquivo, inspecione a estrutura atual do projeto, a stack, o modelo de dados, o design system e o mecanismo de dados sintéticos / "Resetar Demo" já existentes.
+
+### Objetivo
+Implementar o novo módulo Gestão de Metas & Monitoramento de Relatórios, focado no perfil Gestor (usuário principal), integrando-o perfeitamente ao layout e aos dados já existentes no projeto, sem quebrar nem duplicar funcionalidades dos módulos atuais (Administração, Sobrecarga e Uso Externo).
+
+### Escopo de Implementação (Priorizado)
+1. Gestão de Metas pelo Gestor (Alta): criar, editar e excluir metas numéricas (título, eixo, valor_alvo, data_inicio, data_fim); apenas perfil Gestor; metas sintéticas integradas ao Resetar Demo.
+2. Termômetro de Progresso de Metas (Alta): vincular automaticamente entregas/atendimentos concluídos no período ao eixo; exibir atual, meta, faltante, percentual atingido e status (Em Andamento ou Meta Batida).
+3. Painel Geral de Monitoramento de Relatórios (Média): total de entregas/atendimentos no período, taxa de conclusão no prazo (%), resumo de metas batidas vs. em andamento, filtros por eixo e período.
+4. Complementos: Histórico de Relatórios cronológico e Alerta de Desvio de Meta (>50% do prazo decorrido e <40% do valor-alvo).
+
+### Regras de Negócio e Invariantes (Obrigatórias)
+1. faltante = max(0, meta - atual); atual > meta aceito normalmente com faltante = 0 e status Meta Batida.
+2. progresso = (atual / meta) * 100, barra limitada visualmente em 100% mantendo valor real visível.
+3. Período vazio: 0 entregas, 0% de conclusão e mensagem "Nenhum registro encontrado para o período".
+4. Invariantes: meta >= 1, data_fim >= data_inicio, atual >= 0; entradas inválidas nunca alteram o estado salvo e retornam erro claro.
+5. 100% dados sintéticos (LGPD/ECA).
+
+### Verificação e Evidências (SDD)
+1. Testes automatizados cobrindo criação válida, meta batida com excedente, rejeição de meta inválida preservando estado anterior e período vazio sem divisão por zero.
+2. Executar testes e build/lint do projeto.
+```
+
+### Resposta da IA (Resumo)
+- Especificou previamente os requisitos BDD `RF10`, `RF11` e `RF12` e as novas entidades em `docs/spec.md` seguindo SDD.
+- Estendeu `src/types/cuidasimples.ts` e `src/data/syntheticData.ts` com `UserRole` (`gestor` | `voluntario`), metas sintéticas realistas distribuídas nos 3 eixos (cobrindo `Meta Batida` com excedente, `Em Andamento` saudável e `Alerta de Desvio`) e histórico sintético de relatórios integrados ao botão **Resetar Demo**.
+- Criou o motor puro e determinístico `src/lib/goalsEngine.ts` com validação de invariantes (`valor_alvo >= 1`, `data_fim >= data_inicio`, `atual >= 0`, bloqueio de escrita para perfil não-Gestor preservando a referência do estado anterior e higienização `sanitizeLGPD()`), vínculo automático das entregas concluídas do Kanban e registros IA, cálculo de termômetro/desvio e consolidação filtrada sem divisão por zero.
+- Construiu `src/components/GoalFormModal.tsx` e `src/components/GoalsMonitoringView.tsx` e integrou a aba **Metas & Monitoramento** e o seletor de perfil (`Perfil: Gestor` / `Perfil: Voluntário`) em `HeaderKpis.tsx`, `DashboardHome.tsx`, `ShareImpactModal.tsx` e `CuidaSimplesApp.tsx`.
+- Configurou e executou a suíte de testes automatizados em `tests/goalsEngine.test.ts` usando o runner nativo `node:test` do Node.js 22 + TypeScript estrito (`tsconfig.test.json`), aprovando 5/5 suítes, `npm run typecheck` e `npm run build`.
+
+### Artefatos Criados ou Modificados
+- `docs/spec.md` — Especificação BDD (`RF10`–`RF12`) e entidades de metas e monitoramento.
+- `src/types/cuidasimples.ts` — Tipos `UserRole`, `Goal`, `GoalInput`, `DeliveryRecord`, `GoalProgress`, `MonitoringFilters`, `MonitoringReportSummary` e `ReportHistoryEntry`.
+- `src/data/syntheticData.ts` — `createSyntheticGoals()`, `createSyntheticReportHistory()` e integração ao `createInitialAppState()` / `Resetar Demo`.
+- `src/lib/goalsEngine.ts` — Motor determinístico de metas, invariantes, termômetro, alerta de desvio e painel de monitoramento.
+- `src/components/GoalFormModal.tsx` — Modal acessível de criação/edição de metas com exibição de erros de validação.
+- `src/components/GoalsMonitoringView.tsx` — Aba `Metas & Monitoramento` (Painel de Monitoramento filtrado, Termômetro de Metas com Alerta de Desvio e Histórico Cronológico de Relatórios).
+- `src/components/HeaderKpis.tsx`, `src/components/DashboardHome.tsx`, `src/components/ShareImpactModal.tsx`, `src/components/CuidaSimplesApp.tsx` — Navegação, controle de perfil `Gestor`/`Voluntário`, persistência `localStorage` e integração com relatórios copiados.
+- `tests/goalsEngine.test.ts`, `tsconfig.test.json`, `package.json`, `.gitignore` — Suíte de testes automatizados SDD sem dependências externas adicionais.
+- `docs/prompts.md` & `docs/prompts_juan.md` — Registro completo de auditoria PMI-DF.
+
+### Validação Executada
+- [x] `npm test` aprovado (`5/5` testes aprovados, `0` falhas).
+- [x] `npm run typecheck` aprovado sem erros (`tsc --noEmit`).
+- [x] `npm run build` aprovado sem erros (build de produção Next.js).
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

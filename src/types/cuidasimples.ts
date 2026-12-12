@@ -10,6 +10,12 @@ export type AlertSeverity = 'alta' | 'critica';
 
 export type AISource = 'gemini' | 'openai' | 'motor_deterministico';
 
+export type UserRole = 'gestor' | 'voluntario';
+
+export type GoalStatus = 'Em Andamento' | 'Meta Batida';
+
+export type GoalMetricUnit = 'entregas' | 'atendimentos';
+
 export interface EixoMeta {
   id: Eixo;
   label: string;
@@ -52,6 +58,7 @@ export interface Task {
   criadoPorIA?: boolean;
   priorizada?: boolean;
   ultimaAtualizacao: string;
+  concluidoEmISO?: string;
 }
 
 export interface AlertSuggestion {
@@ -122,6 +129,7 @@ export interface ActivityLogEntry {
   acoesExecutadas: string[];
   lgpdBloqueios: LGPDRedactedItem[];
   fonteIA: AISource;
+  completedTaskId?: string | null;
 }
 
 export interface ShareOutputs {
@@ -166,9 +174,101 @@ export interface RebalanceSummary {
   volunteerImpacts: RebalanceVolunteerImpact[];
 }
 
+export interface Goal {
+  id: string;
+  titulo: string;
+  eixo: Eixo;
+  valor_alvo: number;
+  data_inicio: string;
+  data_fim: string;
+  unidade: GoalMetricUnit;
+  criadoEmISO: string;
+  atualizadoEmISO: string;
+}
+
+export interface GoalInput {
+  titulo: string;
+  eixo: Eixo;
+  valor_alvo: number;
+  data_inicio: string;
+  data_fim: string;
+  unidade?: GoalMetricUnit;
+}
+
+export interface DeliveryRecord {
+  id: string;
+  titulo: string;
+  eixo: Eixo;
+  dataISO: string;
+  prazoISO: string;
+  noPrazo: boolean;
+  entregas: number;
+  atendimentos: number;
+  origem: 'kanban' | 'registro_ia';
+}
+
+export interface GoalProgress {
+  goal: Goal;
+  atual: number;
+  meta: number;
+  faltante: number;
+  excedente: number;
+  progressoPercentual: number;
+  progressoBarra: number;
+  status: GoalStatus;
+  prazoDecorridoPct: number;
+  alertaDesvio: boolean;
+  registrosVinculados: number;
+}
+
+export interface MonitoringFilters {
+  eixo: Eixo | 'todos';
+  dataInicio: string;
+  dataFim: string;
+}
+
+export interface MonitoringReportSummary {
+  totalEntregas: number;
+  totalAtendimentos: number;
+  entregasNoPrazo: number;
+  taxaConclusaoNoPrazo: number;
+  metasBatidas: number;
+  metasEmAndamento: number;
+  metasEmDesvio: number;
+  totalMetasFiltradas: number;
+  periodoVazio: boolean;
+  mensagemPeriodoVazio: string | null;
+  registrosFiltrados: DeliveryRecord[];
+}
+
+export type ReportChannel =
+  | 'boletim_executivo'
+  | 'comunitario_whatsapp'
+  | 'comunitario_instagram'
+  | 'monitoramento_gestao';
+
+export interface ReportHistoryEntry {
+  id: string;
+  geradoEmISO: string;
+  titulo: string;
+  canal: ReportChannel;
+  periodoLabel: string;
+  eixoFiltro: Eixo | 'todos';
+  resumoNumerico: {
+    totalEntregas: number;
+    totalAtendimentos: number;
+    taxaNoPrazoPct: number;
+    metasBatidas: number;
+    totalMetas: number;
+  };
+}
+
 export interface AppState {
+  userRole: UserRole;
   volunteers: Volunteer[];
   tasks: Task[];
+  goals: Goal[];
+  reportHistory: ReportHistoryEntry[];
   activityLogs: ActivityLogEntry[];
   lgpdHistory: LGPDRedactedItem[];
   atendimentosRegistradosHoje: number;

@@ -9,6 +9,7 @@ import {
   Flame,
   Plus,
   Sparkles,
+  Target,
   Users,
 } from 'lucide-react';
 import { EIXO_LIST } from '@/data/syntheticData';
@@ -24,6 +25,7 @@ interface DashboardHomeProps {
   onManualAdjustAlert: (alert: CriticalAlert) => void;
   onOpenNewTaskModal: () => void;
   onOpenQuickAI: () => void;
+  onGoToGoals: () => void;
   onGoToShare: () => void;
 }
 
@@ -37,6 +39,7 @@ export default function DashboardHome({
   onManualAdjustAlert,
   onOpenNewTaskModal,
   onOpenQuickAI,
+  onGoToGoals,
   onGoToShare,
 }: DashboardHomeProps) {
   const completedTasks = tasks.filter((t) => t.status === 'concluido').length;
@@ -261,7 +264,7 @@ export default function DashboardHome({
       {/* BLOCO 4 — Ações Rápidas (Manual ou IA) */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <h2 className="text-lg font-bold text-[#0F172A]">Ações Rápidas</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <button
             type="button"
             onClick={onOpenNewTaskModal}
@@ -278,6 +281,15 @@ export default function DashboardHome({
           >
             <Sparkles className="w-5 h-5 shrink-0" aria-hidden="true" />
             Registrar Atividade com IA
+          </button>
+
+          <button
+            type="button"
+            onClick={onGoToGoals}
+            className="min-h-[52px] px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 shadow-sm transition-colors"
+          >
+            <Target className="w-5 h-5 shrink-0" aria-hidden="true" />
+            Metas & Monitoramento
           </button>
 
           <button

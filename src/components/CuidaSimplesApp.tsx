@@ -5,12 +5,19 @@ import { CheckCircle2 } from 'lucide-react';
 import AddVolunteerModal, { NewVolunteerData } from '@/components/AddVolunteerModal';
 import CriticalAlertsBanner from '@/components/CriticalAlertsBanner';
 import DashboardHome from '@/components/DashboardHome';
+import GoalFormModal from '@/components/GoalFormModal';
+import GoalsMonitoringView from '@/components/GoalsMonitoringView';
 import TopNavHeader, { ActiveTab } from '@/components/HeaderKpis';
 import KanbanBoard from '@/components/KanbanBoard';
 import ShareImpactView from '@/components/ShareImpactModal';
 import TaskFormModal, { TaskFormData } from '@/components/TaskFormModal';
 import VolunteerLoadBar from '@/components/VolunteerLoadBar';
-import { BUSINESS_RULES, createInitialAppState } from '@/data/syntheticData';
+import {
+  BUSINESS_RULES,
+  createInitialAppState,
+  createSyntheticGoals,
+  createSyntheticReportHistory,
+} from '@/data/syntheticData';
 import {
   applyAlertResolution,
   computeVolunteerMetrics,
@@ -19,18 +26,34 @@ import {
   parseQuickLog,
 } from '@/lib/aiEngine';
 import {
+  buildDeliveryRecords,
+  canManageGoals,
+  computeAllGoalsProgress,
+  computeMonitoringSummary,
+  createGoal,
+  deleteGoal,
+  toLocalYMD,
+  updateGoal,
+} from '@/lib/goalsEngine';
+import {
   ActivityLogEntry,
   AppState,
   CriticalAlert,
   Eixo,
+  Goal,
+  GoalInput,
+  MonitoringReportSummary,
   QuickLogParseResult,
   RebalanceSummary,
   RebalanceTaskChange,
   RebalanceVolunteerImpact,
+  ReportChannel,
+  ReportHistoryEntry,
   ShareOutputs,
   Task,
   TaskPriority,
   TaskStatus,
+  UserRole,
   Volunteer,
 } from '@/types/cuidasimples';
 
@@ -59,10 +82,12 @@ export default function CuidaSimplesApp() {
   const [selectedEixo, setSelectedEixo] = useState<Eixo | 'todos'>('todos');
   const [selectedPriority, setSelectedPriority] = useState<TaskPriority | 'todas'>('todas');
 
-  // Modais manuais (Tarefas e Voluntários)
+  // Modais manuais (Tarefas, Voluntários e Metas)
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isVolunteerModalOpen, setIsVolunteerModalOpen] = useState(false);
+  const [isGoalModalOpen, setIsGoalModalOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
 
   // Entrada rápida com IA no Kanban
   const [showQuickAI, setShowQuickAI] = useState(false);
@@ -85,12 +110,26 @@ export default function CuidaSimplesApp() {
       if (saved) {
         const parsed = JSON.parse(saved) as AppState;
         if (parsed && Array.isArray(parsed.tasks) && Array.isArray(parsed.volunteers)) {
-          // Garante prioridade padrão caso existam dados legados
+          // Garante compatibilidade com estados anteriores salvos no navegador
           const normalizedTasks = parsed.tasks.map((t) => ({
             ...t,
             prioridade: t.prioridade ?? 'Média',
+            concluidoEmISO:
+              t.status === 'concluido'
+                ? (t.concluidoEmISO ?? t.ultimaAtualizacao)
+                : undefined,
           }));
-          setState({ ...parsed, tasks: normalizedTasks });
+          setState({
+            ...parsed,
+            userRole: parsed.userRole === 'voluntario' ? 'voluntario' : 'gestor',
+            tasks: normalizedTasks,
+            goals: Array.isArray(parsed.goals)
+              ? parsed.goals
+              : createSyntheticGoals(),
+            reportHistory: Array.isArray(parsed.reportHistory)
+              ? parsed.reportHistory
+              : createSyntheticReportHistory(),
+          });
         }
       }
     } catch {
@@ -139,6 +178,21 @@ export default function CuidaSimplesApp() {
     return Math.max(BUSINESS_RULES.BENEFICIARIOS_BASE, sumTasks) + state.atendimentosRegistradosHoje;
   }, [state.tasks, state.atendimentosRegistradosHoje]);
 
+  const deliveryRecords = useMemo(
+    () => buildDeliveryRecords(state.tasks, state.activityLogs),
+    [state.tasks, state.activityLogs]
+  );
+
+  const goalsProgress = useMemo(
+    () => computeAllGoalsProgress(state.goals, deliveryRecords),
+    [state.goals, deliveryRecords]
+  );
+
+  const goalDeviationCount = useMemo(
+    () => goalsProgress.filter((gp) => gp.alertaDesvio).length,
+    [goalsProgress]
+  );
+
   const refreshShareOutputs = useCallback(async (forceResetManual = false) => {
     setIsGeneratingShare(true);
     try {
@@ -180,6 +234,8 @@ export default function CuidaSimplesApp() {
     setShareHasManualEdit(false);
     setShowQuickAI(false);
     setLastRebalance(null);
+    setIsGoalModalOpen(false);
+    setEditingGoal(null);
     setActiveTab('painel');
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -343,6 +399,10 @@ export default function CuidaSimplesApp() {
                 beneficiariosImpactados: data.beneficiariosImpactados,
                 status: data.status,
                 ultimaAtualizacao: nowISO,
+                concluidoEmISO:
+                  data.status === 'concluido'
+                    ? (task.concluidoEmISO ?? nowISO)
+                    : undefined,
               }
             : task
         ),
@@ -361,6 +421,7 @@ export default function CuidaSimplesApp() {
         prazoISO,
         beneficiariosImpactados: data.beneficiariosImpactados,
         ultimaAtualizacao: nowISO,
+        concluidoEmISO: data.status === 'concluido' ? nowISO : undefined,
       };
       setState((prev) => ({
         ...prev,
@@ -388,7 +449,15 @@ export default function CuidaSimplesApp() {
       ...prev,
       tasks: prev.tasks.map((task) =>
         task.id === taskId
-          ? { ...task, status: newStatus, ultimaAtualizacao: nowISO }
+          ? {
+              ...task,
+              status: newStatus,
+              ultimaAtualizacao: nowISO,
+              concluidoEmISO:
+                newStatus === 'concluido'
+                  ? (task.concluidoEmISO ?? nowISO)
+                  : undefined,
+            }
           : task
       ),
     }));
@@ -415,6 +484,152 @@ export default function CuidaSimplesApp() {
           ? { ...task, prioridade: priority, ultimaAtualizacao: nowISO }
           : task
       ),
+    }));
+  }
+
+  // Controle de perfil e CRUD de Metas (exclusivo Gestor)
+  function handleChangeRole(newRole: UserRole) {
+    setState((prev) => ({ ...prev, userRole: newRole }));
+    showToast(
+      newRole === 'gestor'
+        ? 'Perfil Gestor ativo: criação, edição e exclusão de metas habilitadas.'
+        : 'Perfil Voluntário ativo: visualização de metas em modo leitura.'
+    );
+  }
+
+  function handleOpenNewGoal() {
+    if (!canManageGoals(state.userRole)) {
+      showToast('Apenas o perfil Gestor pode criar metas.');
+      return;
+    }
+    setEditingGoal(null);
+    setIsGoalModalOpen(true);
+  }
+
+  function handleOpenEditGoal(goal: Goal) {
+    if (!canManageGoals(state.userRole)) {
+      showToast('Apenas o perfil Gestor pode editar metas.');
+      return;
+    }
+    setEditingGoal(goal);
+    setIsGoalModalOpen(true);
+  }
+
+  function handleSaveGoal(
+    input: GoalInput,
+    editingGoalId?: string
+  ): { ok: boolean; error?: string } {
+    const nowMs = Date.now();
+    const res = editingGoalId
+      ? updateGoal(state.goals, editingGoalId, input, state.userRole, nowMs)
+      : createGoal(state.goals, input, state.userRole, nowMs);
+
+    if (!res.ok) {
+      return { ok: false, error: res.error };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      goals: res.goals,
+      lgpdHistory:
+        res.lgpd && res.lgpd.redactedItems.length > 0
+          ? [...res.lgpd.redactedItems, ...prev.lgpdHistory]
+          : prev.lgpdHistory,
+    }));
+
+    showToast(
+      editingGoalId
+        ? `Meta "${res.goal?.titulo ?? input.titulo}" atualizada.`
+        : `Meta "${res.goal?.titulo ?? input.titulo}" criada com sucesso.`
+    );
+    return { ok: true };
+  }
+
+  function handleDeleteGoal(goalId: string) {
+    const target = state.goals.find((g) => g.id === goalId);
+    const res = deleteGoal(state.goals, goalId, state.userRole);
+    if (!res.ok) {
+      showToast(res.error);
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      goals: res.goals,
+    }));
+    if (target) {
+      showToast(`Meta "${target.titulo}" excluída.`);
+    }
+  }
+
+  function handleSaveMonitoringSnapshot(
+    summary: MonitoringReportSummary,
+    eixo: Eixo | 'todos',
+    periodoLabel: string
+  ) {
+    const nowMs = Date.now();
+    const entry: ReportHistoryEntry = {
+      id: `rep-snap-${nowMs}`,
+      geradoEmISO: new Date(nowMs).toISOString(),
+      titulo: 'Consolidado do Painel de Monitoramento de Metas',
+      canal: 'monitoramento_gestao',
+      periodoLabel,
+      eixoFiltro: eixo,
+      resumoNumerico: {
+        totalEntregas: summary.totalEntregas,
+        totalAtendimentos: summary.totalAtendimentos,
+        taxaNoPrazoPct: summary.taxaConclusaoNoPrazo,
+        metasBatidas: summary.metasBatidas,
+        totalMetas: summary.totalMetasFiltradas,
+      },
+    };
+
+    setState((prev) => ({
+      ...prev,
+      reportHistory: [entry, ...prev.reportHistory],
+    }));
+    showToast('Resumo consolidado salvo no Histórico de Relatórios.');
+  }
+
+  function handleRecordReportCopy(
+    channel: Extract<
+      ReportChannel,
+      'boletim_executivo' | 'comunitario_whatsapp' | 'comunitario_instagram'
+    >
+  ) {
+    const nowMs = Date.now();
+    const startStr = toLocalYMD(nowMs - 7 * 24 * 60 * 60 * 1000);
+    const endStr = toLocalYMD(nowMs + 7 * 24 * 60 * 60 * 1000);
+    const summary = computeMonitoringSummary(deliveryRecords, goalsProgress, {
+      eixo: 'todos',
+      dataInicio: startStr,
+      dataFim: endStr,
+    });
+
+    const titleByChannel: Record<typeof channel, string> = {
+      boletim_executivo: 'Boletim Executivo Copiado — Doadores e Parceiros',
+      comunitario_whatsapp: 'Divulgação Comunitária Copiada (WhatsApp)',
+      comunitario_instagram: 'Divulgação Comunitária Copiada (Instagram)',
+    };
+
+    const entry: ReportHistoryEntry = {
+      id: `rep-copy-${nowMs}`,
+      geradoEmISO: new Date(nowMs).toISOString(),
+      titulo: titleByChannel[channel],
+      canal: channel,
+      periodoLabel: 'Ciclo Semanal Vigente',
+      eixoFiltro: 'todos',
+      resumoNumerico: {
+        totalEntregas: summary.totalEntregas,
+        totalAtendimentos: summary.totalAtendimentos,
+        taxaNoPrazoPct: summary.taxaConclusaoNoPrazo,
+        metasBatidas: summary.metasBatidas,
+        totalMetas: summary.totalMetasFiltradas,
+      },
+    };
+
+    setState((prev) => ({
+      ...prev,
+      reportHistory: [entry, ...prev.reportHistory],
     }));
   }
 
@@ -452,12 +667,17 @@ export default function CuidaSimplesApp() {
       const acoesExecutadas: string[] = [];
 
       if (result.tarefaAtualizadaId && result.novoStatusTarefa) {
+        const nextStatus = result.novoStatusTarefa;
         nextTasks = nextTasks.map((task) =>
           task.id === result.tarefaAtualizadaId
             ? {
                 ...task,
-                status: result.novoStatusTarefa ?? task.status,
+                status: nextStatus ?? task.status,
                 ultimaAtualizacao: nowISO,
+                concluidoEmISO:
+                  nextStatus === 'concluido'
+                    ? (task.concluidoEmISO ?? nowISO)
+                    : task.concluidoEmISO,
               }
             : task
         );
@@ -500,6 +720,10 @@ export default function CuidaSimplesApp() {
         acoesExecutadas,
         lgpdBloqueios: result.lgpd.redactedItems,
         fonteIA: result.fonteIA,
+        completedTaskId:
+          result.novoStatusTarefa === 'concluido'
+            ? result.tarefaAtualizadaId
+            : null,
       };
 
       setState((prev) => ({
@@ -523,8 +747,11 @@ export default function CuidaSimplesApp() {
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
       <TopNavHeader
         activeTab={activeTab}
+        userRole={state.userRole}
         onSelectTab={setActiveTab}
+        onChangeRole={handleChangeRole}
         criticalAlertsCount={criticalAlerts.length}
+        goalDeviationCount={goalDeviationCount}
         onResetDemo={handleResetDemo}
       />
 
@@ -555,6 +782,7 @@ export default function CuidaSimplesApp() {
               setActiveTab('oficinas');
               setShowQuickAI(true);
             }}
+            onGoToGoals={() => setActiveTab('metas')}
             onGoToShare={() => setActiveTab('compartilhar')}
           />
         )}
@@ -602,6 +830,20 @@ export default function CuidaSimplesApp() {
           </div>
         )}
 
+        {activeTab === 'metas' && (
+          <GoalsMonitoringView
+            userRole={state.userRole}
+            goalsProgress={goalsProgress}
+            deliveryRecords={deliveryRecords}
+            reportHistory={state.reportHistory}
+            onSwitchRole={handleChangeRole}
+            onOpenNewGoal={handleOpenNewGoal}
+            onOpenEditGoal={handleOpenEditGoal}
+            onDeleteGoal={handleDeleteGoal}
+            onSaveMonitoringSnapshot={handleSaveMonitoringSnapshot}
+          />
+        )}
+
         {activeTab === 'compartilhar' && (
           <ShareImpactView
             isLoading={isGeneratingShare}
@@ -609,6 +851,7 @@ export default function CuidaSimplesApp() {
             hasManualEdit={shareHasManualEdit}
             onManualEdit={() => setShareHasManualEdit(true)}
             onRegenerate={() => void refreshShareOutputs(true)}
+            onRecordReportCopy={handleRecordReportCopy}
           />
         )}
       </main>
@@ -631,6 +874,13 @@ export default function CuidaSimplesApp() {
         isOpen={isVolunteerModalOpen}
         onClose={() => setIsVolunteerModalOpen(false)}
         onAdd={handleAddVolunteer}
+      />
+
+      <GoalFormModal
+        isOpen={isGoalModalOpen}
+        editingGoal={editingGoal}
+        onClose={() => setIsGoalModalOpen(false)}
+        onSave={handleSaveGoal}
       />
     </div>
   );

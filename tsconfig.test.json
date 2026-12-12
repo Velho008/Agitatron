@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "incremental": false,
+    "outDir": ".test-dist",
+    "rootDir": ".",
+    "module": "commonjs",
+    "moduleResolution": "node"
+  },
+  "include": [
+    "src/types/cuidasimples.ts",
+    "src/data/syntheticData.ts",
+    "src/lib/lgpd.ts",
+    "src/lib/goalsEngine.ts",
+    "tests/**/*.test.ts"
+  ],
+  "exclude": ["node_modules", ".next", ".test-dist"]
+}
