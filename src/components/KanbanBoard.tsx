@@ -244,9 +244,75 @@ export default function KanbanBoard({
           )}
 
           {!pendingAIProposal && lastAIResult && (
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 space-y-2 text-sm">
-              <p className="font-semibold text-emerald-950">{lastAIResult.explicacaoIA}</p>
-              <p className="text-emerald-900">“{lastAIResult.resumoLimpo}”</p>
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 space-y-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-bold text-emerald-950">{lastAIResult.explicacaoIA}</p>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white border border-emerald-300 text-emerald-900">
+                  <Sparkles className="w-3.5 h-3.5 text-[#EA580C]" aria-hidden="true" />
+                  {lastAIResult.fonteIA === 'gemini'
+                    ? 'Gemini AI'
+                    : lastAIResult.fonteIA === 'openai'
+                      ? 'OpenAI'
+                      : 'Motor Offline'}
+                </span>
+              </div>
+
+              <p className="text-emerald-900 text-xs sm:text-sm">“{lastAIResult.resumoLimpo}”</p>
+
+              {(lastAIResult.tarefaAtualizadaTitulo ||
+                lastAIResult.novasTarefasCriadas.length > 0) && (
+                <div className="space-y-1.5 pt-1">
+                  {lastAIResult.tarefaAtualizadaTitulo && (
+                    <div className="rounded-lg bg-white/90 border border-emerald-200 px-3 py-2 text-xs text-slate-800">
+                      <span className="font-bold text-[#1E3A8A]">Tarefa atualizada: </span>
+                      {lastAIResult.tarefaAtualizadaTitulo} →{' '}
+                      <strong>
+                        {lastAIResult.novoStatusTarefa === 'concluido'
+                          ? 'Concluído'
+                          : lastAIResult.novoStatusTarefa === 'em_andamento'
+                            ? 'Em Andamento'
+                            : 'A Fazer'}
+                      </strong>
+                    </div>
+                  )}
+
+                  {lastAIResult.novasTarefasCriadas.length > 0 && (
+                    <ul className="space-y-1.5">
+                      {lastAIResult.novasTarefasCriadas.map((t, idx) => {
+                        const assignee = t.responsavelId
+                          ? volunteers.find((v) => v.id === t.responsavelId)?.nome
+                          : null;
+                        return (
+                          <li
+                            key={`${t.titulo}-${idx}`}
+                            className="rounded-lg bg-white/90 border border-emerald-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="space-y-0.5">
+                              <p className="font-bold text-[#0F172A]">{t.titulo}</p>
+                              <p className="text-slate-600">{t.descricao}</p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                              <span
+                                className={`px-2 py-0.5 rounded-full font-semibold ${EIXOS_META[t.eixo].badgeBg} ${EIXOS_META[t.eixo].badgeText}`}
+                              >
+                                {EIXOS_META[t.eixo].shortLabel}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full font-semibold border ${getPriorityBadgeClasses(t.prioridade)}`}
+                              >
+                                {t.prioridade}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
+                                {t.horasEstimadas}h • {assignee ?? 'Sem responsável'}
+                              </span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              )}
               {lastAIResult.lgpd.hadSensitiveData && (
                 <div className="flex items-start gap-2 pt-1 text-xs text-emerald-950 font-medium">
                   <ShieldCheck className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" aria-hidden="true" />

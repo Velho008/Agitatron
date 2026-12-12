@@ -590,6 +590,71 @@ A gente tem o registro de inteligência artificial para ele poder delegar tarefa
 
 ---
 
+## Prompt #19 — Criação do Guia de Pitch de 3 Minutos (`docs/PITCH_3MIN.md` — Estrutura TechVoice)
+
+- **Data / Hora:** 2026-12-12 13:22
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Criar `docs/PITCH_3MIN.md` com 100% de fidelidade ao código real do MVP **CuidaSimples ("IA Trabalhe Para Nós")** na estrutura **Kit de Apoio TechVoice**, contendo Mapa do Pitch (separando Evidência vs. Hipótese), Roteiro Falado de 3 minutos (360–420 palavras), Esboço de 9 Slides prontos para IA de slides e Plano B + Checklist Final.
+
+### Prompt Utilizado
+```text
+Atue como um especialista em Pitch de Hackathon (impacto social + produto digital) e comunicação clara.
+Leia os arquivos deste repositório (especialmente a documentação do projeto, src/data/syntheticData.ts, src/lib/aiEngine.ts, src/lib/lgpd.ts e os principais componentes da interface) para garantir 100% de fidelidade ao que realmente foi construído no MVP do CuidaSimples ("IA Trabalhe Para Nós").
+Com base no código real e na estrutura do Kit de Apoio TechVoice, crie um arquivo docs/PITCH_3MIN.md contendo: 1. Mapa do Pitch (Evidência vs Hipótese + CTA); 2. Roteiro Falado de Exatamente 3 Minutos (360 a 420 palavras) com marcações de palco e demo guiada; 3. Esboço de 8 a 10 Slides; 4. Plano B e Checklist Final com 3 palavras-chave âncora.
+(Prompt completo registrado na íntegra em docs/prompts_velho.md — Prompt #06.)
+```
+
+### Resposta da IA (Resumo)
+- Leu a documentação (`docs/charter.md`) e o código real do MVP (`src/data/syntheticData.ts`, `src/lib/lgpd.ts`, `src/components/HeaderKpis.tsx`, `src/components/DashboardHome.tsx`, `src/components/VolunteerLoadBar.tsx`).
+- Gerou `docs/PITCH_3MIN.md` completo com:
+  - **Mapa do Pitch (TechVoice)** separando explicitamente **Evidências** (funcionalidades reais do repositório, trava LGPD/ECA, resiliência offline, custo ~R$ 0/mês) e **Hipóteses** (redução estimada de ~70% / ~5h semanais, menor rotatividade voluntária).
+  - **Roteiro Falado de 3 Minutos** validado com **416 palavras faladas** (dentro de 360–420 palavras), marcações `[PAUSA]`, `[ÊNFASE]` e `[TROCAR SLIDE / MOSTRAR TELA]` e passo a passo completo da demonstração ao vivo com os dados sintéticos reais.
+  - **Esboço de 9 Slides** (títulos <= 6 palavras, 3 bullets ultracurtos, sugestões visuais WCAG AA e notas do apresentador).
+  - **Plano B** (motor determinístico offline + `Resetar Demo` + PDF local), **3 palavras-chave âncora** (`CUIDAR`, `PROTEGER`, `PRESTAR CONTAS`) e checklist final.
+
+### Artefatos Criados ou Modificados
+- `docs/PITCH_3MIN.md` — Documento completo do Pitch de 3 minutos.
+- `docs/prompts_velho.md` & `docs/prompts.md` — Registro do prompt e dos artefatos gerados.
+
+### Validação Executada
+- [x] Contagem automatizada de palavras faladas do roteiro: **416 palavras** (faixa 360–420).
+- [x] Todos os 9 slides validados com títulos <= 6 palavras e diretrizes WCAG AA.
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada.
+
+---
+
+## Prompt #20 — Aprimoramento da Transformação de Linguagem Natural em Tarefas com Gemini API
+
+- **Data / Hora:** 2026-12-12 14:06
+- **Responsável (Equipe Agitatron):** Velho
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Com `GEMINI_API_KEY` ativa no `.env`, evoluir a função principal do CuidaSimples em `/api/ai` para que o Gemini realize a transformação completa de relatos em linguagem comum em múltiplas tarefas estruturadas (título acionável, descrição, eixo, prioridade, horas, prazo e responsável respeitando o teto saudável), preservando a trava obrigatória LGPD/ECA pré e pós-LLM e o fallback offline.
+
+### Prompt Utilizado
+```text
+joguei minha chave de api do gemini no .env, quero fazer a função principal, foque nisso, em aprimorar a transformação da linguagem comum em tasks
+```
+
+### Resposta da IA (Resumo)
+- Identificou que o modo `parse_log` em `src/app/api/ai/route.ts` usava o LLM apenas para reescrever `explicacaoIA` e apontava para modelos depreciados (`gemini-2.0-flash` retornando `404`).
+- Atualizou a cadeia de modelos para `gemini-3.8-flash` → `gemini-3.5-flash-lite` e reescreveu o pipeline de `parse_log` enviando o relato **já anonimizado** + tarefas existentes + carga atual dos voluntários + data atual, permitindo ao Gemini extrair até 5 tarefas individuais com títulos naturais, prioridade, prazo e horas realistas, além de atualizar tarefas existentes e somar atendimentos.
+- Adicionou `pickSafeVolunteerAndUpdateLoad` para garantir que múltiplas tarefas geradas em um único relato não sobrecarreguem nenhum voluntário, além de aplicar `sanitizeLGPD()` como guardrail pós-processamento em todos os textos retornados.
+- Atualizou `src/components/KanbanBoard.tsx` para exibir o selo do motor usado (`Gemini AI` / `Motor Offline`) e a lista detalhada de tarefas criadas/atualizadas logo após o envio.
+
+### Artefatos Criados ou Modificados
+- `src/app/api/ai/route.ts` — Transformação completa de linguagem natural em tarefas via Gemini + validação de carga saudável + guardrails LGPD/ECA.
+- `src/components/KanbanBoard.tsx` — Selo `Gemini AI` / `Motor Offline` e prévia das tarefas geradas/atualizadas.
+- `docs/prompts_velho.md` & `docs/prompts.md` — Registro do prompt e validação.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+- [x] Teste ao vivo em `POST http://localhost:3000/api/ai` confirmou `fonteIA: "gemini"`, conclusão automática de `"Roda de Capoeira"`, separação de 3 tarefas individuais acionáveis e anonimização de 3 itens LGPD/ECA.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

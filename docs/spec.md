@@ -22,6 +22,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ## 2. Modelo de Dados Sintéticos e Hipóteses Parametrizadas
 
 ### Parâmetros de Negócio
+
 | Parâmetro | Valor Padrão | Finalidade |
 | :--- | :--- | :--- |
 | **Estrutura de Equipe Sintética** | 1 coordenação + 5 voluntários/educadores | Simular a operação real enxuta da OSC. |
@@ -33,6 +34,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 | **Trava LGPD / ECA** | **Sempre ativa (obrigatória)** | Remover nomes próprios de menores, idades infantis, dados de saúde, CPFs, telefones e endereços. |
 
 ### Entidades Principais (`src/types/cuidasimples.ts`)
+
 - **`Eixo`:** `'educacao_infantil' | 'cultura_esporte' | 'autonomia_renda'`
 - **`UserRole`:** `'gestor' | 'voluntario'` *(perfil ativo na interface; apenas `'gestor'` possui permissão de escrita no módulo de metas).*
 - **`Volunteer`:** `id`, `nome`, `papel`, `especialidade`, `eixos`, `limiteHoras` (`12`), `limiteTarefas` (`3`), `avatarIniciais`, `corAvatar` *(carga semanal e tarefas ativas são calculadas dinamicamente a partir das tarefas não concluídas).*
@@ -44,6 +46,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 - **`LGPDSanitizationResult`:** `originalText`, `sanitizedText`, `hadSensitiveData`, `redactedItems` (`original`, `categoria`, `substituicao`).
 
 ### Cenário Inicial Proposital (Demonstração Imediata de Todos os Alertas)
+
 1. **Educadora Ana Clara** inicia com **4 tarefas ativas somando 15h/semana** (`Turma CECRE 2-5 anos` 5h, `Musicalização Infantil` 4h, `Envio de Relatório Mensal aos Parceiros` 4h, `Logística de Lanches Sexta` 2h) -> dispara alerta de **Sobrecarga**.
 2. **`Envio de Relatório Mensal aos Parceiros`** inicia com vencimento em **22 horas (< 48h)** -> dispara alerta de **Prazo Crítico**.
 3. **`Oficina de Teatro`** inicia em `A Fazer` com `responsavelId: null` -> dispara alerta de **Tarefa Sem Responsável**.
@@ -54,6 +57,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ## 3. Requisitos Funcionais (Formato BDD — Dado / Quando / Então)
 
 ### RF01 — Quadro Visual Simplificado (Kanban por Eixo)
+
 - **Cenário 1.1: Visualização das oficinas e turmas por etapa**
   - **Dado** que a coordenação acessa o painel principal do CuidaSimples com a base sintética carregada
   - **Quando** a página é renderizada
@@ -70,6 +74,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF02 — Entrada Única "IA Trabalhe Para Nós" (Registro em 20 Segundos)
+
 - **Cenário 2.1: Interpretação de relato natural com atualização do Kanban e criação de pendência**
   - **Dado** que a educadora está no bloco *"IA Trabalhe Para Nós (Registro em 20s)"*
   - **Quando** ela digita ou seleciona o exemplo *"Concluímos a roda de capoeira com 24 crianças hoje. O João Pedro, 4 anos, faltou por gripe e precisamos comprar frutas para sexta."* e clica em `Processar com IA`
@@ -82,6 +87,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF03 — Motor de Alertas Críticos e Rebalanceamento Inteligente em 1 Clique
+
 - **Cenário 3.1: Detecção simultânea dos três tipos de gargalo**
   - **Dado** que existem voluntários acima de `12h/semana` ou `> 3 tarefas ativas`, tarefas não concluídas com vencimento `< 48h` e tarefas sem responsável atribuído
   - **Quando** o sistema avalia o estado do quadro
@@ -98,6 +104,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF04 — Compartilhamento Externo em 1 Clique (Dupla Saída)
+
 - **Cenário 4.1: Geração simultânea dos dois formatos de comunicação**
   - **Dado** que a coordenação concluiu atualizações no quadro e deseja enviar relatórios de impacto
   - **Quando** ela clica no botão destaque `Compartilhar Impacto (1 Clique)`
@@ -112,6 +119,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF05 — Trava de Privacidade LGPD / ECA
+
 - **Cenário 5.1: Bloqueio e anonimização de dados pessoais de menores e saúde no relato**
   - **Dado** que um relato contém nome próprio de criança, idade e informação clínica (ex.: *"O João Pedro, 4 anos, faltou por gripe"*)
   - **Quando** o texto é processado pelo motor de IA ou utilizado na geração dos relatórios externos
@@ -124,6 +132,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF06 — Painel Geral Inicial (Dashboard Simples e Visual)
+
 - **Cenário 6.1: Visão executiva imediata ao abrir o sistema**
   - **Dado** que a gestora acessa o CuidaSimples
   - **Quando** a aplicação é carregada
@@ -132,6 +141,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF07 — CRUD Manual de Tarefas com Níveis de Prioridade (`Alta`, `Média`, `Baixa`)
+
 - **Cenário 7.1: Criação, edição e exclusão manual de tarefas no Kanban**
   - **Dado** que a gestora deseja controle manual sem depender de IA
   - **Quando** ela clica em `+ Nova Tarefa`, preenche Título, Eixo, Prioridade (`Alta`, `Média` ou `Baixa`), Responsável, Prazo (`Hoje` a `7 dias`), Carga Horária (`1h` a `8h`), Pessoas Atendidas e Status e salva
@@ -144,6 +154,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF08 — Gestão Manual de Voluntários (`Equipe & Carga`)
+
 - **Cenário 8.1: Inclusão manual de voluntário e reatribuição de tarefas**
   - **Dado** que a gestora acessa a aba `Equipe & Carga`
   - **Quando** ela clica em `+ Adicionar Voluntário`, informa Nome, Função, Eixo principal e Limite semanal, ou utiliza o seletor dentro do cartão de um voluntário para transferir uma tarefa para outro membro
@@ -152,6 +163,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF09 — Edição Manual Livre de Relatórios (`Compartilhar & Relatórios`)
+
 - **Cenário 9.1: Personalização humana antes da cópia e proteção das edições**
   - **Dado** que a aba `Compartilhar & Relatórios` exibe os textos pré-preenchidos pela IA em campos `<textarea>` editáveis (Divulgação Comunitária com divisão WhatsApp/Instagram e Boletim Executivo para Doadores e Parceiros)
   - **Quando** a gestora edita manualmente qualquer frase no boletim, alterna de aba e retorna
@@ -160,6 +172,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF10 — Exportação de Relatórios em PDF (1 Clique)
+
 - **Cenário 10.1: Download de relatório em PDF com selo LGPD/ECA**
   - **Dado** que a coordenação está no painel `Compartilhar Impacto (1 Clique)`
   - **Quando** ela clica em `Baixar PDF` (no *Boletim Executivo*, na *Divulgação Comunitária* ou no *Relatório Completo*)
@@ -168,6 +181,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF11 — Envio de Relatório PDF por E-mail (Voluntários e Organizações Externas)
+
 - **Cenário 11.1: Seleção de destinatários internos e externos**
   - **Dado** que a coordenação está na seção `Enviar Relatório em PDF por E-mail` do painel `Compartilhar Impacto`
   - **Quando** ela seleciona voluntários cadastrados, organizações parceiras sintéticas e/ou adiciona e-mails externos e clica em `Enviar Relatório PDF por E-mail`
@@ -176,6 +190,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF12 — Gestão de Metas pelo Perfil Gestor (`Metas & Monitoramento`)
+
 - **Cenário 12.1: Criação, edição e exclusão de meta válida pelo Gestor**
   - **Dado** que o usuário ativo está no perfil `Gestor` na aba `Metas & Monitoramento`
   - **Quando** ele cria ou edita uma meta informando `título`, `eixo` (`Educação Infantil`, `Cultura e Esporte` ou `Autonomia e Renda`), `valor_alvo >= 1` e vigência com `data_fim >= data_inicio`
@@ -188,6 +203,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF13 — Termômetro de Progresso de Metas e Alerta de Desvio
+
 - **Cenário 13.1: Vínculo automático de entregas/atendimentos concluídos e excedente não bloqueante**
   - **Dado** que existem metas vigentes por eixo e o usuário conclui tarefas no Kanban ou registra atividades concluídas com IA dentro do período `[data_inicio, data_fim]`
   - **Quando** o termômetro de metas é calculado
@@ -200,6 +216,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 ---
 
 ### RF14 — Painel Geral de Monitoramento e Histórico de Relatórios
+
 - **Cenário 14.1: Consolidação filtrada por eixo e período com proteção contra divisão por zero**
   - **Dado** que o Gestor acessa o Painel de Monitoramento na aba `Metas & Monitoramento` e seleciona filtros de `eixo` e `período`
   - **Quando** existem entregas concluídas no recorte selecionado
