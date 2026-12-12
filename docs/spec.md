@@ -44,8 +44,8 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 - **`LGPDSanitizationResult`:** `originalText`, `sanitizedText`, `hadSensitiveData`, `redactedItems` (`original`, `categoria`, `substituicao`).
 
 ### Cenário Inicial Proposital (Demonstração Imediata de Todos os Alertas)
-1. **Educadora Ana Clara** inicia com **4 tarefas ativas somando 15h/semana** (`Turma CECRE 2-5 anos` 5h, `Musicalização Infantil` 4h, `Prestação de Contas Mensal Parceiros` 4h, `Logística de Lanches Sexta` 2h) -> dispara alerta de **Sobrecarga**.
-2. **`Prestação de Contas Mensal Parceiros`** inicia com vencimento em **22 horas (< 48h)** -> dispara alerta de **Prazo Crítico**.
+1. **Educadora Ana Clara** inicia com **4 tarefas ativas somando 15h/semana** (`Turma CECRE 2-5 anos` 5h, `Musicalização Infantil` 4h, `Envio de Relatório Mensal aos Parceiros` 4h, `Logística de Lanches Sexta` 2h) -> dispara alerta de **Sobrecarga**.
+2. **`Envio de Relatório Mensal aos Parceiros`** inicia com vencimento em **22 horas (< 48h)** -> dispara alerta de **Prazo Crítico**.
 3. **`Oficina de Teatro`** inicia em `A Fazer` com `responsavelId: null` -> dispara alerta de **Tarefa Sem Responsável**.
 4. **Demais voluntários** (`Prof. Marcos Vinícius`, `Voluntária Beatriz Lima`, `Mestre Carlos Eduardo`, `Assistente Social Fernanda Rocha`) iniciam com carga saudável (0h a 5h), prontos para receber o rebalanceamento inteligente em 1 clique.
 
@@ -99,11 +99,11 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 
 ### RF04 — Compartilhamento Externo em 1 Clique (Dupla Saída)
 - **Cenário 4.1: Geração simultânea dos dois formatos de comunicação**
-  - **Dado** que a coordenação concluiu atualizações no quadro e deseja prestar contas
+  - **Dado** que a coordenação concluiu atualizações no quadro e deseja enviar relatórios de impacto
   - **Quando** ela clica no botão destaque `Compartilhar Impacto (1 Clique)`
   - **Então** o sistema deve abrir o painel lado a lado contendo simultaneamente:
     1. **Card 1 — Divulgação Comunitária (WhatsApp & Instagram):** linguagem calorosa, acessível, com emojis moderados e resumo dos destaques dos 3 eixos para famílias e território;
-    2. **Card 2 — Boletim Executivo de Prestação de Contas (Doadores & Parceiros):** formato estruturado com KPIs (beneficiários ativos, entregas concluídas, distribuição por eixo, ações preventivas e selo de conformidade LGPD/ECA).
+    2. **Card 2 — Boletim Executivo de Relatório de Impacto (Apoiadores & Parceiros):** formato estruturado com KPIs (beneficiários ativos, entregas concluídas, distribuição por eixo, ações preventivas e selo de conformidade LGPD/ECA).
 - **Cenário 4.2: Cópia em 1 clique com feedback visual**
   - **Dado** que o painel de compartilhamento está aberto
   - **Quando** a usuária clica em `Copiar Texto` (Card 1) ou `Copiar Relatório` (Card 2)
@@ -127,7 +127,7 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 - **Cenário 6.1: Visão executiva imediata ao abrir o sistema**
   - **Dado** que a gestora acessa o CuidaSimples
   - **Quando** a aplicação é carregada
-  - **Então** a aba `Painel Geral` deve ser exibida inicialmente contendo 4 blocos claros: (1) *Atenção Imediata* com alertas ativos e opções `Redistribuir com IA` ou `Ajustar manualmente`; (2) 4 cards de impacto (`Beneficiários Ativos`, `Oficinas Concluídas`, `Tempo Poupado na Gestão`, `Prioridades Altas Pendentes`); (3) barras visuais de progresso por eixo da OSC; e (4) 3 botões de ações rápidas (`Nova Tarefa Manual`, `Registrar Atividade com IA`, `Gerar Prestação de Contas`).
+  - **Então** a aba `Painel Geral` deve ser exibida inicialmente contendo 4 blocos claros: (1) *Atenção Imediata* com alertas ativos e opções `Redistribuir com IA` ou `Ajustar manualmente`; (2) 4 cards de impacto (`Beneficiários Ativos`, `Oficinas Concluídas`, `Tempo Poupado na Gestão`, `Prioridades Altas Pendentes`); (3) barras visuais de progresso por eixo da OSC; e (4) 3 botões de ações rápidas (`Nova Tarefa Manual`, `Registrar Atividade com IA`, `Gerar e Enviar Relatórios`).
 
 ---
 
@@ -159,36 +159,52 @@ O **CuidaSimples** é uma aplicação web construída com **Next.js (App Router)
 
 ---
 
-### RF10 — Gestão de Metas pelo Perfil Gestor (`Metas & Monitoramento`)
-- **Cenário 10.1: Criação, edição e exclusão de meta válida pelo Gestor**
+### RF10 — Exportação de Relatórios em PDF (1 Clique)
+- **Cenário 10.1: Download de relatório em PDF com selo LGPD/ECA**
+  - **Dado** que a coordenação está no painel `Compartilhar Impacto (1 Clique)`
+  - **Quando** ela clica em `Baixar PDF` (no *Boletim Executivo*, na *Divulgação Comunitária* ou no *Relatório Completo*)
+  - **Então** a rota `POST /api/reports/pdf` deve aplicar `sanitizeLGPD()`, gerar um arquivo `.pdf` estruturado via `pdf-lib` (cabeçalho institucional, KPIs agregados, conteúdo formatado e rodapé com conformidade LGPD/ECA) e iniciar o download automaticamente, funcionando 100% offline.
+
+---
+
+### RF11 — Envio de Relatório PDF por E-mail (Voluntários e Organizações Externas)
+- **Cenário 11.1: Seleção de destinatários internos e externos**
+  - **Dado** que a coordenação está na seção `Enviar Relatório em PDF por E-mail` do painel `Compartilhar Impacto`
+  - **Quando** ela seleciona voluntários cadastrados, organizações parceiras sintéticas e/ou adiciona e-mails externos e clica em `Enviar Relatório PDF por E-mail`
+  - **Então** a rota `POST /api/reports/send` deve validar os destinatários, sanitizar todo o conteúdo via `sanitizeLGPD()`, gerar o PDF em memória e disparar o e-mail com o `.pdf` anexado via **Resend API** (quando `RESEND_API_KEY` estiver configurada) ou executar o **Modo Demo Offline** com retorno transparente do resumo e do arquivo gerado.
+
+---
+
+### RF12 — Gestão de Metas pelo Perfil Gestor (`Metas & Monitoramento`)
+- **Cenário 12.1: Criação, edição e exclusão de meta válida pelo Gestor**
   - **Dado** que o usuário ativo está no perfil `Gestor` na aba `Metas & Monitoramento`
   - **Quando** ele cria ou edita uma meta informando `título`, `eixo` (`Educação Infantil`, `Cultura e Esporte` ou `Autonomia e Renda`), `valor_alvo >= 1` e vigência com `data_fim >= data_inicio`
   - **Então** a meta deve ser higienizada pela trava `sanitizeLGPD()`, salva no estado persistente (`localStorage`), inicializada com `atual = 0`, `faltante = valor_alvo` e status `Em Andamento` caso não haja entregas no período, e restaurada às metas sintéticas originais ao acionar `Resetar Demo`.
-- **Cenário 10.2: Rejeição de entradas inválidas e restrição por perfil sem mutação de estado**
+- **Cenário 12.2: Rejeição de entradas inválidas e restrição por perfil sem mutação de estado**
   - **Dado** um estado válido de metas salvas
   - **Quando** ocorre tentativa de salvar meta com `valor_alvo <= 0`, `data_fim < data_inicio`, título vazio, ou quando o perfil ativo é `Voluntário` (`role !== 'gestor'`)
   - **Então** a operação deve ser rejeitada com mensagem de erro clara e o estado salvo anterior deve permanecer 100% inalterado.
 
 ---
 
-### RF11 — Termômetro de Progresso de Metas e Alerta de Desvio
-- **Cenário 11.1: Vínculo automático de entregas/atendimentos concluídos e excedente não bloqueante**
+### RF13 — Termômetro de Progresso de Metas e Alerta de Desvio
+- **Cenário 13.1: Vínculo automático de entregas/atendimentos concluídos e excedente não bloqueante**
   - **Dado** que existem metas vigentes por eixo e o usuário conclui tarefas no Kanban ou registra atividades concluídas com IA dentro do período `[data_inicio, data_fim]`
   - **Quando** o termômetro de metas é calculado
   - **Então** o sistema deve vincular automaticamente as entregas/atendimentos concluídos do eixo correspondente, exibindo `atual`, `meta`, `faltante = max(0, meta - atual)`, `progresso = (atual / meta) * 100` (com barra visual limitada em `100%` e percentual real visível) e status `Meta Batida` sempre que `atual >= meta` (exibindo o excedente quando `atual > meta`).
-- **Cenário 11.2: Alerta visual de desvio de meta**
+- **Cenário 13.2: Alerta visual de desvio de meta**
   - **Dado** uma meta ainda `Em Andamento` cujo prazo de vigência já transcorreu mais de `50%`
   - **Quando** o percentual atingido estiver abaixo de `40%` do `valor_alvo`
   - **Então** o cartão da meta deve exibir destaque visual de **Alerta de Desvio de Meta** para ação preventiva da gestão.
 
 ---
 
-### RF12 — Painel Geral de Monitoramento e Histórico de Relatórios
-- **Cenário 12.1: Consolidação filtrada por eixo e período com proteção contra divisão por zero**
+### RF14 — Painel Geral de Monitoramento e Histórico de Relatórios
+- **Cenário 14.1: Consolidação filtrada por eixo e período com proteção contra divisão por zero**
   - **Dado** que o Gestor acessa o Painel de Monitoramento na aba `Metas & Monitoramento` e seleciona filtros de `eixo` e `período`
   - **Quando** existem entregas concluídas no recorte selecionado
   - **Então** o painel deve exibir o total de entregas e atendimentos no período, a taxa de conclusão no prazo (`%`) e o resumo de metas batidas vs. em andamento; e **quando** não houver nenhuma entrega no período filtrado, deve exibir `0` entregas, `0%` de taxa de conclusão e a mensagem explícita `"Nenhum registro encontrado para o período"`, sem erro de divisão por zero.
-- **Cenário 12.2: Histórico cronológico de relatórios gerados**
+- **Cenário 14.2: Histórico cronológico de relatórios gerados**
   - **Dado** que boletins/relatórios foram gerados ou copiados na aplicação
   - **Quando** o Gestor consulta a seção `Histórico de Relatórios`
   - **Então** o sistema deve listar os registros em ordem cronológica contendo data/hora, período avaliado e resumo numérico consolidado.

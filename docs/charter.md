@@ -18,24 +18,24 @@ O **Programa Quem Ama Cuida** é uma Organização da Sociedade Civil (OSC) sedi
 
 ### Os 4 Gargalos Operacionais Identificados
 1. **Invisibilidade do andamento das oficinas e turmas:** sem um painel visual unificado, o acompanhamento de tarefas depende de conversas soltas em grupos de mensagens e cadernos físicos.
-2. **Sobrecarga burocrática na prestação de contas:** a coordenação investe em média **7 horas semanais** consolidando anotações dispersas para responder a doadores, parceiros e redes comunitárias.
+2. **Sobrecarga burocrática no envio de relatórios:** a coordenação investe em média **7 horas semanais** consolidando anotações dispersas para responder a doadores, parceiros e redes comunitárias.
 3. **Gestão reativa de atrasos e exaustão de voluntários:** sem alertas proativos de prazo ou carga horária, voluntários-chave acumulam demandas acima do limite saudável até que ocorra atraso ou desistência (*burnout* voluntário).
-4. **Comunicação fragmentada e risco de exposição de menores:** divulgar impacto na comunidade (WhatsApp/Instagram) e prestar contas a financiadores exige retrabalho constante — e o compartilhamento manual apressado aumenta o risco de vazamento involuntário de nomes ou informações sensíveis de crianças (LGPD e ECA).
+4. **Comunicação fragmentada e risco de exposição de menores:** divulgar impacto na comunidade (WhatsApp/Instagram) e enviar relatórios a apoiadores e parceiros exige retrabalho constante — e o compartilhamento manual apressado aumenta o risco de vazamento involuntário de nomes ou informações sensíveis de crianças (LGPD e ECA).
 
 ---
 
 ## 2. Objetivo do Projeto e Diferencial
 
 ### Objetivo
-Entregar uma aplicação web simples, mobile-first e assistida por IA que reduza drasticamente o esforço administrativo da coordenação do Programa Quem Ama Cuida, dando visibilidade imediata das oficinas, prevenindo sobrecarga de voluntários e gerando prestação de contas segura em 1 clique.
+Entregar uma aplicação web simples, mobile-first e assistida por IA que reduza drasticamente o esforço administrativo da coordenação do Programa Quem Ama Cuida, dando visibilidade imediata das oficinas, prevenindo sobrecarga de voluntários e gerando relatórios de impacto seguros em 1 clique.
 
 ### Diferencial: Filosofia "IA Trabalhe Para Nós" (Zero Fricção)
 Ferramentas corporativas tradicionais (Jira, Trello complexo, planilhas) falham em OSCs porque exigem que voluntários já sobrecarregados preencham formulários longos. O **CuidaSimples** adota a arquitetura de **Entrada Única em 20 Segundos -> Dupla Saída Automática**:
 - O educador ou coordenador escreve uma frase simples em linguagem natural (como faria no WhatsApp).
-- A IA atualiza o quadro visual, detecta e cria novas pendências, soma atendimentos, aplica a **trava automática LGPD/ECA**, monitora riscos de sobrecarga/prazo e deixa prontos os textos de divulgação comunitária e de prestação de contas executiva.
+- A IA atualiza o quadro visual, detecta e cria novas pendências, soma atendimentos, aplica a **trava automática LGPD/ECA**, monitora riscos de sobrecarga/prazo e deixa prontos os textos de divulgação comunitária e de envio de relatórios executivos.
 
 ### Valor Entregue, Personas Afetadas e Beneficiário Final
-- **O que está sendo entregue e qual o benefício real para a OSC:** não se trata apenas de um quadro de tarefas, mas de uma **capacidade contínua de gestão com previsibilidade**, que elimina ~70% do trabalho manual de relatórios (~5h/semana liberadas), protege os voluntários contra o esgotamento (*burnout*) e transforma a rotina diária em prestação de contas pronta para reter e ampliar patrocínios.
+- **O que está sendo entregue e qual o benefício real para a OSC:** não se trata apenas de um quadro de tarefas, mas de uma **capacidade contínua de gestão com previsibilidade**, que elimina ~70% do trabalho manual de relatórios (~5h/semana liberadas), protege os voluntários contra o esgotamento (*burnout*) e transforma a rotina diária em relatórios prontos para compartilhar impacto com apoiadores e parceiros.
 - **Quem é o principal afetado (Personas Operacionais):** a **Coordenação da OSC** e os **Voluntários / Educadores** (são os usuários diretos que ganham alívio imediato de carga horária, clareza de prioridades e fim da digitação repetitiva).
 - **Quem se beneficia com a transparência (Personas Institucionais):** **Patrocinadores, Doadores e Parceiros**, que passam a receber indicadores regulares e auditáveis conectando investimento a impacto social real.
 - **Quem é o beneficiário final:** as **~275 crianças, adolescentes e famílias** atendidas pelo Programa Quem Ama Cuida em Recife/PE — que recebem oficinas mais contínuas, pontuais e conduzidas por educadores menos sobrecarregados e mais presentes na ponta.
@@ -52,7 +52,7 @@ Ferramentas corporativas tradicionais (Jira, Trello complexo, planilhas) falham 
    - **Objetivo:** Otimizar a alocação e a distribuição de horas entre a equipe fixa e os voluntários, dando visibilidade real da capacidade disponível de cada pessoa (teto saudável de `12h/semana` e `3 tarefas ativas`).
    - **Impacto Esperado:** Evitar o esgotamento (*burnout*) das lideranças e voluntários-chave, distribuindo tarefas de forma justa e sustentável com rebalanceamento em 1 clique.
 
-3. **Transparência e Prestação de Contas Automatizada (Visibilidade Externa e Engajamento)**
+3. **Transparência e Envio Automatizado de Relatórios (Visibilidade Externa e Engajamento)**
    - **Objetivo:** Gerar e distribuir relatórios periódicos (semanais e mensais) com indicadores de progresso e resultados para voluntários, parceiros e patrocinadores, protegidos pela trava LGPD/ECA.
    - **Impacto Esperado:** Fortalecer a confiança institucional, manter os voluntários engajados e ampliar o potencial de captação e renovação de patrocínios.
 
@@ -61,7 +61,7 @@ Para que a banca e a organização social enxerguem o impacto real da solução 
 
 - **Para a Gestão da OSC:** em vez de apenas *"tarefas marcadas como feitas"*, evidencia o percentual de metas cumpridas no prazo e o tempo economizado na coordenação (`~5h/sem` poupadas com IA).
 - **Para os Voluntários:** evidencia o equilíbrio da carga horária (barras verde/amarelo/vermelho) e o impacto direto das horas dedicadas na ponta (ex.: número de beneficiários atendidos e oficinas viabilizadas).
-- **Para Patrocinadores e Parceiros:** entrega boletins executivos que conectam diretamente o recurso investido à transformação social gerada nos 3 eixos, facilitando a prestação de contas e justificando novos aportes.
+- **Para Patrocinadores e Parceiros:** entrega boletins executivos que conectam diretamente o apoio recebido à transformação social gerada nos 3 eixos, facilitando o envio de relatórios de impacto e fortalecendo parcerias.
 
 ---
 
@@ -138,7 +138,7 @@ A adoção em organizações sociais depende de **simplicidade extrema** e **gan
 
 ## 8. Critérios de Sucesso (KPIs)
 
-- **Tempo poupado na gestão e prestação de contas:** redução de ≥ 70% (~5h/semana liberadas para ação direta no território).
+- **Tempo poupado na gestão e envio de relatórios:** redução de ≥ 70% (~5h/semana liberadas para ação direta no território).
 - **Saúde da equipe voluntária:** 100% dos voluntários mantidos dentro do teto de `≤ 12h/semana` e `≤ 3 tarefas ativas` após uso do rebalanceamento.
 - **Pontualidade de entregas institucionais:** redução de atrasos em entregas com SLA `< 48h`.
 - **Conformidade de privacidade:** 100% dos relatos externos verificados pela trava LGPD/ECA antes da cópia.

@@ -7,6 +7,7 @@ import { Eixo } from '@/types/cuidasimples';
 
 export interface NewVolunteerData {
   nome: string;
+  email?: string;
   papel: string;
   eixoPrincipal: Eixo;
   limiteHoras: number;
@@ -24,6 +25,7 @@ export default function AddVolunteerModal({
   onAdd,
 }: AddVolunteerModalProps) {
   const [nome, setNome] = useState('');
+  const [email, setEmail] = useState('');
   const [papel, setPapel] = useState('');
   const [eixoPrincipal, setEixoPrincipal] = useState<Eixo>('educacao_infantil');
   const [limiteHoras, setLimiteHoras] = useState<number>(12);
@@ -35,11 +37,13 @@ export default function AddVolunteerModal({
     if (!nome.trim() || !papel.trim()) return;
     onAdd({
       nome: nome.trim(),
+      email: email.trim() || undefined,
       papel: papel.trim(),
       eixoPrincipal,
       limiteHoras,
     });
     setNome('');
+    setEmail('');
     setPapel('');
     setEixoPrincipal('educacao_infantil');
     setLimiteHoras(12);
@@ -101,6 +105,23 @@ export default function AddVolunteerModal({
               value={papel}
               onChange={(e) => setPapel(e.target.value)}
               placeholder="Ex.: Apoio Pedagógico ou Logística"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 focus:border-[#1E3A8A] outline-none text-sm text-[#0F172A]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="vol-email-input"
+              className="block text-sm font-semibold text-[#0F172A] mb-1"
+            >
+              E-mail para relatórios (opcional, fictício/sintético)
+            </label>
+            <input
+              id="vol-email-input"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Ex.: rafael.souza@demo.cuidasimples.org"
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-300 focus:border-[#1E3A8A] outline-none text-sm text-[#0F172A]"
             />
           </div>

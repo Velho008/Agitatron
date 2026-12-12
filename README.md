@@ -16,7 +16,7 @@ O **Programa Quem Ama Cuida** atua em territórios periféricos de Recife/PE ate
 
 ### Dores endereçadas
 - Ausência de painel visual simples para acompanhar turmas, oficinas e prazos em tempo real.
-- Tempo excessivo gasto pela coordenação digitando prestações de contas e relatórios manuais (~7h semanais).
+- Tempo excessivo gasto pela coordenação digitando relatórios manuais de impacto (~7h semanais).
 - Dificuldade em antecipar atrasos, tarefas sem responsável e sobrecarga em voluntários/educadores.
 - Comunicação fragmentada entre o dia a dia das oficinas, a comunidade local e os doadores/parceiros.
 
@@ -74,11 +74,12 @@ npm run typecheck
 npm run build
 ```
 
-### (Opcional) Ativar LLM Externo
-Caso deseje testar com API externa (não obrigatório):
+### (Opcional) Ativar LLM Externo e Envio Real de E-mails PDF
+Caso deseje testar com API externa (não obrigatório — tudo funciona 100% offline por padrão):
 ```bash
 cp .env.example .env.local
-# Preencha GEMINI_API_KEY ou OPENAI_API_KEY
+# Opcional para IA generativa: GEMINI_API_KEY ou OPENAI_API_KEY
+# Opcional para envio real de PDF por e-mail: RESEND_API_KEY e REPORT_FROM_EMAIL
 ```
 
 ---

@@ -177,7 +177,7 @@ Melhore apenas a clareza acolhedora de "explicacaoIA" (máx. 2 frases curtas em 
       const llmPrompt = `Você recebeu dois rascunhos JÁ ANONIMIZADOS (LGPD/ECA) para o Programa Quem Ama Cuida (Recife/PE).
 Refine o tom mantendo exatamente os mesmos números e fatos (sem inventar números e sem nomes pessoais):
 1) "whatsappInstagram": caloroso, curto e pronto para WhatsApp e Instagram comunitário.
-2) "boletimExecutivo": claro, objetivo e confiável para prestação de contas a doadores e parceiros.
+2) "boletimExecutivo": claro, objetivo e confiável para envio de relatórios de impacto a apoiadores, doadores e parceiros.
 
 Rascunho WhatsApp/Instagram:
 ${baseline.whatsappInstagram}
