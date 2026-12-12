@@ -254,3 +254,46 @@ pode fazer o commit e abte o servidor para validacao e teste manual
 ### Validação Executada
 - [x] Commit realizado na branch `feat/pdf-email-reports`.
 - [x] Servidor local confirmado ativo em `http://localhost:3000`.
+
+---
+
+## Prompt #12 — Correção de CSS no Servidor Local (Limpeza de `.next` e Reinício do `next dev`)
+
+- **Data / Hora:** 2026-12-12 11:49
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Corrigir a renderização sem CSS (HTML puro) causada pelo conflito de cache `.next` após rodar `npm run build` com o `next dev` ativo, limpando `.next` e reiniciando o servidor de desenvolvimento.
+
+### Prompt Utilizado
+```text
+da uma olhadinha que o site ta puro HTML
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #12.
+- Cache local `.next` limpo e servidor `npm run dev` reiniciado.
+
+### Validação Executada
+- [x] Remoção de `.next` e reinício limpo de `npm run dev` em `http://localhost:3000`.
+
+---
+
+## Prompt #13 — Merge da Branch `feat/pdf-email-reports` na `main` e Push para `origin/main`
+
+- **Data / Hora:** 2026-12-12 11:55
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Finalizar o registro de prompts, atualizar `main` com `origin/main`, realizar o merge da branch `feat/pdf-email-reports` na `main` e enviar as alterações para o repositório remoto.
+
+### Prompt Utilizado
+```text
+vamos prosseguir com o merge na main
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #13.
+- Merge de `feat/pdf-email-reports` na branch `main`.
+
+### Validação Executada
+- [x] Verificação de `origin/main` antes do merge.
+- [x] Merge na `main` e push para `origin/main` sem expor `.env.local`.
