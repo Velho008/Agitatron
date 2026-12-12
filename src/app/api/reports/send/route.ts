@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
     const sentAtISO = new Date().toISOString();
     const rawSubject = config.customSubject?.trim()
       ? sanitizeLGPD(config.customSubject.trim()).sanitizedText
-      : `[CuidaSimples] ${generated.title} — Programa Quem Ama Cuida`;
+      : `[CuidaSimples] ${generated.title}: Programa Quem Ama Cuida`;
     const subject = sanitizeHeaderValue(rawSubject);
 
     const resendApiKey =
@@ -276,7 +276,7 @@ export async function POST(request: NextRequest) {
               <strong>Conformidade LGPD/ECA Verificada:</strong> Todos os dados apresentados no e-mail e no PDF anexo são agregados e passaram pela trava automática de anonimização.
             </p>
             <p style="font-size: 12px; color: #64748b; margin-bottom: 0;">
-              Anexo: <strong>${generated.fileName}</strong> • Enviado em ${new Date(sentAtISO).toLocaleString('pt-BR')} • ${cleanSenderName} — CuidaSimples.
+              Anexo: <strong>${generated.fileName}</strong> • Enviado em ${new Date(sentAtISO).toLocaleString('pt-BR')} • ${cleanSenderName}: CuidaSimples.
             </p>
           </div>
         </div>

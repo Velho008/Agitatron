@@ -267,7 +267,7 @@ export default function TaskFormModal({
                             : 'Disponível';
                       return (
                         <option key={v.id} value={v.id}>
-                          {v.nome} ({v.horasSemanais}h/{v.limiteHoras}h — {statusText})
+                          {v.nome} ({v.horasSemanais}h/{v.limiteHoras}h: {statusText})
                         </option>
                       );
                     })}

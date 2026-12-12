@@ -488,6 +488,82 @@ faça o pull da main, e reestruture a parte de relatorios e envios ao email para
 
 ---
 
+## Prompt #15 — Remoção de Fundo da Logo Mascote, Favicon da Aba e Aplicação nas Páginas
+
+- **Data / Hora:** 2026-12-12 14:13
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Remover o fundo branco externo da logo mascote enviada pelo usuário, aplicá-la como ícone da aba do navegador (`src/app/layout.tsx` -> `/logo.png`) e exibi-la no cabeçalho global e no `Painel Geral` (`public/logo.png`).
+
+### Prompt Utilizado
+```text
+remova o background e coloque essa logo na aba da pagina, alem das paginas
+```
+
+### Resposta da IA (Resumo)
+- Removeu o fundo branco externo da imagem da mascote preservando o anel creme e os detalhes internos, gerando `public/logo.png` (512×512) com fundo transparente.
+- Configurou o favicon em `src/app/layout.tsx` (`icons: { icon: '/logo.png' }`) e removeu `src/app/icon.svg`.
+- Atualizou `HeaderKpis.tsx` (presente em todas as páginas/abas) e `DashboardHome.tsx` para exibir `/logo.png`.
+
+### Artefatos Criados ou Modificados
+- `public/logo.png` & `src/app/layout.tsx` — Logo mascote sem fundo aplicada como ícone da aba do navegador (removido `src/app/icon.svg`).
+- `src/components/HeaderKpis.tsx` & `src/components/DashboardHome.tsx` — Exibição de `/logo.png` no cabeçalho global e Painel Geral.
+- `docs/prompts.md` & `docs/prompts_gustavo.md` — Registro da iteração.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
+## Prompt #16 — Substituição de Travessões (—) por Dois-Pontos (:) nos Textos da Interface
+
+- **Data / Hora:** 2026-12-12 14:19
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Substituir os travessões (`—`) que atuam como separadores de título/subtítulo por dois-pontos (`:`) em toda a interface, relatórios, PDFs e metadados em `src/`.
+
+### Prompt Utilizado
+```text
+tire todos os (—) travessoes do projeto que podem ser substituidos por (:), tipo aqui: (Painel Geral — Programa Quem Ama Cuida)
+```
+
+### Resposta da IA (Resumo)
+- Varreu `src/` em busca de ocorrências de `—` e substituiu por `:` em `DashboardHome.tsx`, `HeaderKpis` / `layout.tsx`, `SendReportEmailPanel.tsx`, `VolunteerLoadBar.tsx`, `TaskFormModal.tsx`, `CuidaSimplesApp.tsx`, `aiEngine.ts`, `syntheticData.ts`, `pdfGenerator.ts` e `api/reports/send/route.ts` (preservando apenas a regex de sanitização em `pdfGenerator.ts`).
+
+### Artefatos Criados ou Modificados
+- `src/app/layout.tsx`, `src/app/api/reports/send/route.ts`, `src/components/DashboardHome.tsx`, `src/components/SendReportEmailPanel.tsx`, `src/components/VolunteerLoadBar.tsx`, `src/components/TaskFormModal.tsx`, `src/components/CuidaSimplesApp.tsx`, `src/lib/pdfGenerator.ts`, `src/lib/aiEngine.ts`, `src/data/syntheticData.ts`
+- `docs/prompts.md` & `docs/prompts_gustavo.md`
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
+## Prompt #17 — Sincronização Final de Documentação (`prompts_gustavo.md`), Pull e Push na Main
+
+- **Data / Hora:** 2026-12-12 14:22
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Consolidar integralmente `docs/prompts_gustavo.md`, puxar as últimas atualizações de `origin/main` e enviar o push final.
+
+### Prompt Utilizado
+```text
+atualize todo o meu @[/Users/gustavoantonio/Documents/Agitatron/docs/prompts_gustavo.md] e ja de um pull nas ultimas atualizações do repositorio, e depois de um push
+```
+
+### Resposta da IA (Resumo)
+- Revisou e atualizou `docs/prompts_gustavo.md` e `docs/prompts.md`, executando `git pull --rebase origin main` e `git push origin main`.
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_gustavo.md`, `docs/prompts.md`
+
+### Validação Executada
+- [x] `npm run typecheck` e `npm run build` aprovados antes do commit.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

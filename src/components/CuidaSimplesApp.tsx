@@ -699,7 +699,7 @@ export default function CuidaSimplesApp() {
     });
 
     const titleByChannel: Record<typeof channel, string> = {
-      boletim_executivo: 'Boletim Executivo Copiado — Apoiadores e Parceiros',
+      boletim_executivo: 'Boletim Executivo Copiado: Apoiadores e Parceiros',
       comunitario_whatsapp: 'Divulgação Comunitária Copiada (WhatsApp)',
       comunitario_instagram: 'Divulgação Comunitária Copiada (Instagram)',
       pdf_download: 'Relatório de Impacto e Metas Exportado em PDF',

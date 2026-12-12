@@ -61,13 +61,20 @@ export default function DashboardHome({
   return (
     <section aria-label="Painel Geral da Organização" className="space-y-6">
       {/* Saudação simples */}
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
-          Painel Geral — Programa Quem Ama Cuida
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 mt-1">
-          Acompanhe o dia a dia das oficinas, resolva gargalos e preste contas com controle total.
-        </p>
+      <div className="flex items-center gap-3.5">
+        <img
+          src="/logo.png"
+          alt="Mascote CuidaSimples"
+          className="w-14 h-14 object-contain shrink-0 hidden sm:block"
+        />
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
+            Painel Geral: Programa Quem Ama Cuida
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 mt-1">
+            Acompanhe o dia a dia das oficinas, resolva gargalos e preste contas com controle total.
+          </p>
+        </div>
       </div>
 
       {/* BLOCO 1 — Faixa de Atenção Imediata (Alertas Críticos) */}
@@ -241,7 +248,7 @@ export default function DashboardHome({
                       {eixo.label}
                     </span>
                     <span className="text-xs sm:text-sm text-slate-500 ml-2 hidden sm:inline">
-                      — {eixo.description}
+                      : {eixo.description}
                     </span>
                   </div>
                   <span className="text-sm font-semibold text-slate-700">

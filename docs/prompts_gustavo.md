@@ -380,6 +380,78 @@ deixe esses cards de formulario mais bonitos e atrelados com o design do resto d
 
 ---
 
+## Prompt #12 (Geral #14) — Remoção de Fundo da Logo Mascote na Aba e Páginas
+
+- **Data / Hora:** 2026-12-12 14:13
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Remover o fundo branco da logo mascote e aplicá-la na aba do navegador e nas páginas.
+
+### Prompt Utilizado
+```text
+remova o background e coloque essa logo na aba da pagina, alem das paginas
+```
+
+### Resposta da IA (Resumo)
+- Gerou `public/logo.png` com fundo transparente, configurou o favicon em `src/app/layout.tsx` (`icons: { icon: '/logo.png' }`) e atualizou `HeaderKpis.tsx` e `DashboardHome.tsx`.
+
+### Artefatos Criados ou Modificados
+- `public/logo.png`, `src/app/layout.tsx`, `src/components/HeaderKpis.tsx`, `src/components/DashboardHome.tsx`, `docs/prompts.md`, `docs/prompts_gustavo.md`
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
+## Prompt #13 (Geral #15) — Substituição de Travessões (—) por Dois-Pontos (:)
+
+- **Data / Hora:** 2026-12-12 14:19
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Substituir travessões (`—`) por dois-pontos (`:`) nos textos e títulos da aplicação.
+
+### Prompt Utilizado
+```text
+tire todos os (—) travessoes do projeto que podem ser substituidos por (:), tipo aqui: (Painel Geral — Programa Quem Ama Cuida)
+```
+
+### Resposta da IA (Resumo)
+- Substituiu todas as ocorrências de `—` em textos de interface, e-mails, relatórios e PDFs por `:`.
+
+### Artefatos Criados ou Modificados
+- `src/app/layout.tsx`, `src/app/api/reports/send/route.ts`, `src/components/*`, `src/lib/*`, `src/data/syntheticData.ts`, `docs/prompts.md`, `docs/prompts_gustavo.md`
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
+## Prompt #14 (Geral #16) — Atualização Integral de `prompts_gustavo.md`, Pull e Push na Main
+
+- **Data / Hora:** 2026-12-12 14:22
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Garantir que todo o histórico de `docs/prompts_gustavo.md` esteja atualizado e sincronizar com a `origin/main` via pull + push.
+
+### Prompt Utilizado
+```text
+atualize todo o meu @[/Users/gustavoantonio/Documents/Agitatron/docs/prompts_gustavo.md] e ja de um pull nas ultimas atualizações do repositorio, e depois de um push
+```
+
+### Resposta da IA (Resumo)
+- Atualizou e revisou integralmente `docs/prompts_gustavo.md` e `docs/prompts.md` com todos os prompts da sessão.
+- Executou `git add -A && git commit`, `git pull --rebase origin main` e `git push origin main`.
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_gustavo.md`, `docs/prompts.md`
+
+### Validação Executada
+- [x] `npm run typecheck` e `npm run build` aprovados antes do commit.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

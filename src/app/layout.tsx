@@ -9,9 +9,14 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'CuidaSimples — IA Trabalhe Para Nós | Programa Quem Ama Cuida',
+  title: 'CuidaSimples: IA Trabalhe Para Nós | Programa Quem Ama Cuida',
   description:
-    'Gestão visual de projetos sociais com alertas inteligentes, registro em 20 segundos, rebalanceamento em 1 clique e trava automática LGPD/ECA. Equipe Agitatron — Hackathon PMI-DF 2026.',
+    'Gestão visual de projetos sociais com alertas inteligentes, registro em 20 segundos, rebalanceamento em 1 clique e trava automática LGPD/ECA. Equipe Agitatron: Hackathon PMI-DF 2026.',
+  icons: {
+    icon: '/logo.png',
+    shortcut: '/logo.png',
+    apple: '/logo.png',
+  },
 };
 
 export default function RootLayout({

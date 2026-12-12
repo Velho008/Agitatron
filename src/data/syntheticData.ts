@@ -388,7 +388,7 @@ export function createSyntheticReportHistory(
     {
       id: 'rep-hist-semanal',
       geradoEmISO: hoursFromNowISO(-48, baseTimeMs),
-      titulo: 'Boletim Executivo Semanal — Parceiros Institucionais',
+      titulo: 'Boletim Executivo Semanal: Parceiros Institucionais',
       canal: 'boletim_executivo',
       periodoLabel: `${daysFromNowYMD(-9, baseTimeMs)} a ${daysFromNowYMD(-2, baseTimeMs)}`,
       eixoFiltro: 'todos',
@@ -403,7 +403,7 @@ export function createSyntheticReportHistory(
     {
       id: 'rep-hist-comunitario',
       geradoEmISO: hoursFromNowISO(-168, baseTimeMs),
-      titulo: 'Resumo Comunitário — Famílias e Território (WhatsApp)',
+      titulo: 'Resumo Comunitário: Famílias e Território (WhatsApp)',
       canal: 'comunitario_whatsapp',
       periodoLabel: `${daysFromNowYMD(-16, baseTimeMs)} a ${daysFromNowYMD(-9, baseTimeMs)}`,
       eixoFiltro: 'cultura_esporte',
