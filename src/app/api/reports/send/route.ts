@@ -18,6 +18,18 @@ function sanitizeHeaderValue(value: string): string {
   return value.replace(/[\r\n]+/g, ' ').trim();
 }
 
+export async function GET() {
+  const resendConfigured = Boolean(process.env.RESEND_API_KEY?.trim());
+  const defaultFrom =
+    process.env.REPORT_FROM_EMAIL?.trim() ||
+    'CuidaSimples <onboarding@resend.dev>';
+
+  return NextResponse.json({
+    resendConfigured,
+    defaultFrom,
+  });
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Partial<SendReportEmailRequest>;
@@ -65,10 +77,23 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Trava LGPD/ECA obrigatória na nota opcional e na geração do PDF
+    // Trava LGPD/ECA obrigatória na nota opcional, assunto e remetente
     const cleanNote = body.customNote?.trim()
       ? sanitizeLGPD(body.customNote.trim()).sanitizedText
       : '';
+
+    const config = body.emailConfig ?? {};
+    const cleanSenderName = config.senderName?.trim()
+      ? sanitizeHeaderValue(sanitizeLGPD(config.senderName.trim()).sanitizedText)
+      : 'CuidaSimples';
+
+    const replyToRaw = config.replyToEmail?.trim().toLowerCase() ?? '';
+    if (replyToRaw && !EMAIL_REGEX.test(replyToRaw)) {
+      return NextResponse.json(
+        { error: `E-mail de resposta (Reply-To) inválido: "${replyToRaw}"` },
+        { status: 400 }
+      );
+    }
 
     const generated = await generateReportPdf({
       reportKind: body.reportKind,
@@ -78,14 +103,20 @@ export async function POST(request: NextRequest) {
     });
 
     const sentAtISO = new Date().toISOString();
-    const subject = sanitizeHeaderValue(
-      `[CuidaSimples] ${generated.title} — Programa Quem Ama Cuida`
-    );
+    const rawSubject = config.customSubject?.trim()
+      ? sanitizeLGPD(config.customSubject.trim()).sanitizedText
+      : `[CuidaSimples] ${generated.title} — Programa Quem Ama Cuida`;
+    const subject = sanitizeHeaderValue(rawSubject);
 
-    const resendApiKey = process.env.RESEND_API_KEY?.trim();
+    const resendApiKey =
+      process.env.RESEND_API_KEY?.trim() || config.resendApiKey?.trim() || '';
+
+    const configuredFrom = config.fromEmail?.trim();
+    const envFrom = process.env.REPORT_FROM_EMAIL?.trim();
     const fromEmail =
-      process.env.REPORT_FROM_EMAIL?.trim() ||
-      'CuidaSimples <onboarding@resend.dev>';
+      configuredFrom ||
+      envFrom ||
+      `${cleanSenderName} <onboarding@resend.dev>`;
 
     // Modo 1: Envio real via Resend REST API (quando RESEND_API_KEY está configurada)
     if (resendApiKey) {
@@ -93,26 +124,43 @@ export async function POST(request: NextRequest) {
 
       const htmlBody = `
         <div style="font-family: Arial, sans-serif; color: #1e293b; max-width: 640px; margin: 0 auto;">
-          <div style="background: #145694; color: #ffffff; padding: 20px 24px; border-radius: 12px 12px 0 0;">
-            <p style="margin: 0; font-size: 12px; opacity: 0.9;">Programa Quem Ama Cuida (Recife/PE) • CuidaSimples</p>
+          <div style="background: #1E3A8A; color: #ffffff; padding: 20px 24px; border-radius: 12px 12px 0 0;">
+            <p style="margin: 0; font-size: 12px; opacity: 0.9;">Programa Quem Ama Cuida (Recife/PE) • ${cleanSenderName}</p>
             <h2 style="margin: 6px 0 0; font-size: 20px;">${generated.title}</h2>
           </div>
           <div style="border: 1px solid #e2e8f0; border-top: none; padding: 20px 24px; border-radius: 0 0 12px 12px;">
-            <p style="margin-top: 0;">Olá! Segue em anexo o relatório em <strong>PDF</strong> gerado automaticamente pelo <strong>CuidaSimples</strong>.</p>
+            <p style="margin-top: 0;">Olá! Segue em anexo o relatório em <strong>PDF</strong> gerado pelo <strong>CuidaSimples</strong>.</p>
             ${
               cleanNote
-                ? `<div style="background: #f8fafc; border-left: 4px solid #145694; padding: 12px 14px; margin: 16px 0; font-size: 14px;"><strong>Mensagem da Coordenação:</strong><br/>${cleanNote.replace(/\n/g, '<br/>')}</div>`
+                ? `<div style="background: #f8fafc; border-left: 4px solid #1E3A8A; padding: 12px 14px; margin: 16px 0; font-size: 14px;"><strong>Mensagem da Coordenação (${cleanSenderName}):</strong><br/>${cleanNote.replace(/\n/g, '<br/>')}</div>`
                 : ''
             }
             <p style="font-size: 13px; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 10px 12px; border-radius: 8px;">
               <strong>Conformidade LGPD/ECA Verificada:</strong> Todos os dados apresentados no relatório são agregados e passaram pela trava automática de anonimização.
             </p>
             <p style="font-size: 12px; color: #64748b; margin-bottom: 0;">
-              Enviado em ${new Date(sentAtISO).toLocaleString('pt-BR')} • CuidaSimples — IA Trabalhe Para Nós.
+              Enviado em ${new Date(sentAtISO).toLocaleString('pt-BR')} • ${cleanSenderName} — CuidaSimples.
             </p>
           </div>
         </div>
       `;
+
+      const resendPayload: Record<string, unknown> = {
+        from: fromEmail,
+        to: validRecipients.map((r) => r.email),
+        subject,
+        html: htmlBody,
+        attachments: [
+          {
+            filename: generated.fileName,
+            content: pdfBase64,
+          },
+        ],
+      };
+
+      if (replyToRaw) {
+        resendPayload.reply_to = replyToRaw;
+      }
 
       const resendResponse = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -120,18 +168,7 @@ export async function POST(request: NextRequest) {
           Authorization: `Bearer ${resendApiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: validRecipients.map((r) => r.email),
-          subject,
-          html: htmlBody,
-          attachments: [
-            {
-              filename: generated.fileName,
-              content: pdfBase64,
-            },
-          ],
-        }),
+        body: JSON.stringify(resendPayload),
       });
 
       if (!resendResponse.ok) {
@@ -144,7 +181,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             error:
-              'Falha ao enviar pelo provedor de e-mail configurado. Verifique RESEND_API_KEY e REPORT_FROM_EMAIL.',
+              'Falha ao enviar pelo provedor de e-mail configurado. Verifique a chave Resend e o e-mail remetente.',
           },
           { status: 502 }
         );
@@ -155,7 +192,7 @@ export async function POST(request: NextRequest) {
       const result: SendReportEmailResult = {
         success: true,
         mode: 'resend',
-        message: `Relatório PDF enviado com sucesso para ${validRecipients.length} destinatário(s).`,
+        message: `Relatório PDF enviado com sucesso para ${validRecipients.length} destinatário(s) como "${cleanSenderName}".`,
         fileName: generated.fileName,
         recipients: validRecipients,
         sentAtISO,
@@ -170,7 +207,7 @@ export async function POST(request: NextRequest) {
     const simulatedResult: SendReportEmailResult = {
       success: true,
       mode: 'simulado_offline',
-      message: `Envio simulado com sucesso (Modo Demo Offline): PDF "${generated.fileName}" validado e pronto para ${validRecipients.length} destinatário(s). Configure RESEND_API_KEY em .env.local para disparo real.`,
+      message: `Envio simulado com sucesso (Modo Demo Offline): PDF "${generated.fileName}" validado com assunto "${subject}" para ${validRecipients.length} destinatário(s). Você também pode clicar em "Abrir no Meu E-mail" ou configurar uma chave Resend.`,
       fileName: generated.fileName,
       recipients: validRecipients,
       sentAtISO,

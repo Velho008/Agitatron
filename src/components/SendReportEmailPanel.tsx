@@ -1,21 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Building2,
   CheckCircle2,
   Download,
+  ExternalLink,
   Loader2,
   Mail,
   Plus,
   Send,
+  Settings,
   ShieldCheck,
   Users,
   X,
 } from 'lucide-react';
 import { SYNTHETIC_EXTERNAL_ORGANIZATIONS } from '@/data/syntheticData';
+import { sanitizeLGPD } from '@/lib/lgpd';
 import {
   EmailRecipient,
+  EmailSenderConfig,
   ReportKind,
   ReportMetricsSummary,
   SendReportEmailResult,
@@ -49,7 +53,16 @@ const REPORT_OPTIONS: { id: ReportKind; label: string; desc: string }[] = [
   },
 ];
 
+const EMAIL_CONFIG_STORAGE_KEY = 'cuidasimples_email_config_v1';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const DEFAULT_EMAIL_CONFIG: EmailSenderConfig = {
+  senderName: 'Coordenação Programa Quem Ama Cuida',
+  replyToEmail: 'coordenacao@demo.cuidasimples.org',
+  customSubject: '[CuidaSimples] Relatório de Impacto — Programa Quem Ama Cuida',
+  fromEmail: '',
+  resendApiKey: '',
+};
 
 export default function SendReportEmailPanel({
   volunteers,
@@ -76,6 +89,50 @@ export default function SendReportEmailPanel({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [sendResult, setSendResult] = useState<SendReportEmailResult | null>(null);
+
+  // Configuração do e-mail na UI
+  const [showEmailConfig, setShowEmailConfig] = useState(false);
+  const [emailConfig, setEmailConfig] = useState<EmailSenderConfig>(DEFAULT_EMAIL_CONFIG);
+  const [serverResendConfigured, setServerResendConfigured] = useState(false);
+  const [serverDefaultFrom, setServerDefaultFrom] = useState('CuidaSimples <onboarding@resend.dev>');
+  const [configSavedFeedback, setConfigSavedFeedback] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(EMAIL_CONFIG_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<EmailSenderConfig>;
+        setEmailConfig((prev) => ({ ...prev, ...parsed }));
+      }
+    } catch {
+      // Ignora erro de localStorage
+    }
+
+    fetch('/api/reports/send')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { resendConfigured?: boolean; defaultFrom?: string } | null) => {
+        if (!data) return;
+        setServerResendConfigured(Boolean(data.resendConfigured));
+        if (data.defaultFrom) setServerDefaultFrom(data.defaultFrom);
+      })
+      .catch(() => {
+        // Offline / fallback
+      });
+  }, []);
+
+  function updateEmailConfig(patch: Partial<EmailSenderConfig>) {
+    setEmailConfig((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        window.localStorage.setItem(EMAIL_CONFIG_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignora
+      }
+      return next;
+    });
+    setConfigSavedFeedback(true);
+    setTimeout(() => setConfigSavedFeedback(false), 2000);
+  }
 
   function isSelected(email: string): boolean {
     return selectedRecipients.some(
@@ -135,6 +192,40 @@ export default function SendReportEmailPanel({
     setSendResult(null);
   }
 
+  function handleOpenMailClient() {
+    setErrorMessage(null);
+    if (selectedRecipients.length === 0) {
+      setErrorMessage(
+        'Selecione pelo menos um destinatário antes de abrir seu cliente de e-mail.'
+      );
+      return;
+    }
+
+    const to = selectedRecipients.map((r) => r.email).join(',');
+    const subject = sanitizeLGPD(
+      emailConfig.customSubject.trim() ||
+        '[CuidaSimples] Relatório de Impacto — Programa Quem Ama Cuida'
+    ).sanitizedText;
+
+    const notePart = customNote.trim()
+      ? `${sanitizeLGPD(customNote.trim()).sanitizedText}\n\n---\n\n`
+      : '';
+
+    const reportBody =
+      reportKind === 'comunitario'
+        ? outputs.whatsappInstagram
+        : reportKind === 'boletim'
+          ? outputs.boletimExecutivo
+          : `${outputs.boletimExecutivo}\n\n==================================\n\n${outputs.whatsappInstagram}`;
+
+    const fullBody = `${notePart}${sanitizeLGPD(reportBody).sanitizedText}\n\n--\n${emailConfig.senderName || 'CuidaSimples'}`;
+    const mailtoUrl = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(fullBody)}`;
+
+    window.location.href = mailtoUrl;
+  }
+
   async function handleSendEmail() {
     setErrorMessage(null);
     setSendResult(null);
@@ -157,6 +248,7 @@ export default function SendReportEmailPanel({
           metrics,
           recipients: selectedRecipients,
           customNote: customNote.trim() || undefined,
+          emailConfig,
         }),
       });
 
@@ -177,35 +269,172 @@ export default function SendReportEmailPanel({
     }
   }
 
+  const isRealProviderReady =
+    serverResendConfigured || Boolean(emailConfig.resendApiKey.trim());
+
   return (
     <section
       aria-label="Enviar relatório em PDF por e-mail"
       className="rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 p-4 sm:p-5 space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
             <Mail className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
             <h3 className="text-base font-bold text-slate-900">
-              Enviar Relatório em PDF por E-mail
+              Enviar Relatório por E-mail (com PDF anexado)
             </h3>
             <p className="text-xs text-slate-600">
-              Escolha voluntários da equipe e/ou organizações externas para receber o PDF anexado com proteção LGPD/ECA.
+              Escolha os destinatários, personalize o remetente/assunto e envie pelo sistema ou pelo seu e-mail.
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-white border border-indigo-200 text-indigo-800">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-          Anexo PDF sanitizado
-        </span>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${
+              isRealProviderReady
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-white border-indigo-200 text-indigo-800'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+            {isRealProviderReady ? 'Envio direto configurado' : 'Modo Demo + Seu E-mail'}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setShowEmailConfig((prev) => !prev)}
+            className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border transition-colors ${
+              showEmailConfig
+                ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
+                : 'bg-white text-[#1E3A8A] border-indigo-200 hover:bg-indigo-50'
+            }`}
+          >
+            <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+            {showEmailConfig ? 'Fechar Configuração' : 'Configurar E-mail'}
+          </button>
+        </div>
       </div>
+
+      {/* Painel de Configuração de E-mail */}
+      {showEmailConfig && (
+        <div className="bg-white rounded-xl border-2 border-indigo-200 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="text-sm font-bold text-[#0F172A]">
+                Configurações de E-mail e Remetente
+              </h4>
+              <p className="text-xs text-slate-600">
+                Personalize como os parceiros verão seu e-mail. O envio via Gmail/Outlook funciona sem chaves; para disparo automático com PDF em anexo, use uma chave Resend.
+              </p>
+            </div>
+            {configSavedFeedback && (
+              <span className="text-xs font-semibold text-[#059669] bg-emerald-50 px-2.5 py-1 rounded-full">
+                Salvo automaticamente
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="email-cfg-sender"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Nome do Remetente
+              </label>
+              <input
+                id="email-cfg-sender"
+                type="text"
+                value={emailConfig.senderName}
+                onChange={(e) => updateEmailConfig({ senderName: e.target.value })}
+                placeholder="Ex.: Coordenação Programa Quem Ama Cuida"
+                className="w-full min-h-[40px] rounded-xl border border-slate-300 px-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="email-cfg-replyto"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                E-mail de Resposta (Reply-To)
+              </label>
+              <input
+                id="email-cfg-replyto"
+                type="email"
+                value={emailConfig.replyToEmail}
+                onChange={(e) => updateEmailConfig({ replyToEmail: e.target.value })}
+                placeholder="coordenacao@demo.cuidasimples.org"
+                className="w-full min-h-[40px] rounded-xl border border-slate-300 px-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="email-cfg-subject"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Assunto do E-mail
+              </label>
+              <input
+                id="email-cfg-subject"
+                type="text"
+                value={emailConfig.customSubject}
+                onChange={(e) => updateEmailConfig({ customSubject: e.target.value })}
+                placeholder="[CuidaSimples] Relatório de Impacto — Programa Quem Ama Cuida"
+                className="w-full min-h-[40px] rounded-xl border border-slate-300 px-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="email-cfg-from"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Remetente Resend (From — opcional)
+              </label>
+              <input
+                id="email-cfg-from"
+                type="text"
+                value={emailConfig.fromEmail}
+                onChange={(e) => updateEmailConfig({ fromEmail: e.target.value })}
+                placeholder={serverDefaultFrom}
+                className="w-full min-h-[40px] rounded-xl border border-slate-300 px-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="email-cfg-key"
+                className="block text-xs font-bold text-slate-700 mb-1"
+              >
+                Chave API Resend (opcional — disparo real)
+              </label>
+              <input
+                id="email-cfg-key"
+                type="password"
+                value={emailConfig.resendApiKey}
+                onChange={(e) => updateEmailConfig({ resendApiKey: e.target.value })}
+                placeholder={
+                  serverResendConfigured
+                    ? 'Já configurada no servidor (.env.local)'
+                    : 're_xxxxxxxxx (vazio = modo demo seguro)'
+                }
+                className="w-full min-h-[40px] rounded-xl border border-slate-300 px-3 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 1. Escolha do formato do PDF */}
       <div className="space-y-1.5">
         <p className="text-xs font-bold uppercase tracking-wide text-slate-700">
-          1. Qual relatório anexar em PDF?
+          1. Qual relatório anexar / enviar?
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {REPORT_OPTIONS.map((opt) => {
@@ -218,9 +447,9 @@ export default function SendReportEmailPanel({
                   setReportKind(opt.id);
                   setSendResult(null);
                 }}
-                className={`text-left rounded-xl p-3 border transition-colors ${
+                className={`text-left rounded-xl p-3 border transition-colors min-h-[44px] ${
                   active
-                    ? 'bg-cuida-blue text-white border-cuida-blue shadow-sm'
+                    ? 'bg-[#1E3A8A] text-white border-[#1E3A8A] shadow-sm'
                     : 'bg-white text-slate-800 border-slate-200 hover:border-indigo-300'
                 }`}
               >
@@ -243,7 +472,7 @@ export default function SendReportEmailPanel({
         {/* Voluntários */}
         <div className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-2.5">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-700">
-            <Users className="w-4 h-4 text-cuida-blue" aria-hidden="true" />
+            <Users className="w-4 h-4 text-[#1E3A8A]" aria-hidden="true" />
             Voluntários da Equipe (1 clique)
           </div>
           <div className="flex flex-wrap gap-2">
@@ -260,7 +489,7 @@ export default function SendReportEmailPanel({
                       tipo: 'voluntario',
                     })
                   }
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                  className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                     selected
                       ? 'bg-sky-100 border-sky-400 text-sky-950'
                       : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -277,7 +506,7 @@ export default function SendReportEmailPanel({
         {/* Organizações Externas */}
         <div className="bg-white rounded-xl border border-slate-200 p-3.5 space-y-2.5">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-700">
-            <Building2 className="w-4 h-4 text-cuida-orange" aria-hidden="true" />
+            <Building2 className="w-4 h-4 text-[#EA580C]" aria-hidden="true" />
             Organizações Parceiras / Externas
           </div>
           <div className="flex flex-wrap gap-2">
@@ -294,7 +523,7 @@ export default function SendReportEmailPanel({
                       tipo: 'organizacao_externa',
                     })
                   }
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                  className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                     selected
                       ? 'bg-orange-100 border-orange-400 text-orange-950'
                       : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -320,13 +549,13 @@ export default function SendReportEmailPanel({
                 }
               }}
               placeholder="Adicionar outro e-mail externo (ex.: doador@ong.org)"
-              className="flex-1 min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cuida-blue"
+              className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
               aria-label="Adicionar e-mail de organização externa"
             />
             <button
               type="button"
               onClick={handleAddCustomEmail}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shrink-0 transition-colors"
+              className="min-h-[44px] inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shrink-0 transition-colors"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               Adicionar
@@ -383,7 +612,7 @@ export default function SendReportEmailPanel({
           value={customNote}
           onChange={(e) => setCustomNote(e.target.value)}
           placeholder="Ex.: Segue o relatório de impacto consolidado desta semana."
-          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cuida-blue"
+          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]"
         />
       </div>
 
@@ -420,12 +649,12 @@ export default function SendReportEmailPanel({
       )}
 
       {/* Ações finais */}
-      <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+      <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 pt-1">
         <button
           type="button"
           onClick={handleSendEmail}
           disabled={isSending || selectedRecipients.length === 0}
-          className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white font-bold text-sm shadow-sm transition-colors"
+          className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#1E3A8A] hover:bg-blue-900 disabled:opacity-50 text-white font-bold text-sm shadow-sm transition-colors"
         >
           {isSending ? (
             <>
@@ -442,9 +671,19 @@ export default function SendReportEmailPanel({
 
         <button
           type="button"
+          onClick={handleOpenMailClient}
+          disabled={selectedRecipients.length === 0}
+          className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#EA580C] hover:bg-orange-700 disabled:opacity-50 text-white font-bold text-sm shadow-sm transition-colors"
+        >
+          <ExternalLink className="w-4 h-4" aria-hidden="true" />
+          Abrir no Meu E-mail
+        </button>
+
+        <button
+          type="button"
           onClick={() => onDownloadPdf(reportKind)}
           disabled={downloadingKind !== null}
-          className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-sm transition-colors disabled:opacity-50"
+          className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-sm transition-colors disabled:opacity-50"
         >
           {downloadingKind === reportKind ? (
             <>

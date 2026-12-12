@@ -26,6 +26,7 @@ interface TaskFormModalProps {
 }
 
 const DEADLINE_OPTIONS = [
+  { label: 'Já vencido (-24h)', hours: -24 },
   { label: 'Hoje', hours: 10 },
   { label: 'Amanhã', hours: 24 },
   { label: '2 dias', hours: 48 },
@@ -36,6 +37,7 @@ const DEADLINE_OPTIONS = [
 function inferDeadlinePreset(task: Task | null): number {
   if (!task) return 48;
   const rem = getRemainingHours(task.prazoISO);
+  if (rem < 0) return -24;
   if (rem <= 14) return 10;
   if (rem <= 36) return 24;
   if (rem <= 60) return 48;

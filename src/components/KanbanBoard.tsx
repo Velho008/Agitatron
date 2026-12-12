@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Clock,
@@ -319,6 +320,9 @@ export default function KanbanBoard({
                     const eixoMeta = EIXOS_META[task.eixo];
                     const prioridade = task.prioridade ?? 'Média';
                     const remHours = getRemainingHours(task.prazoISO);
+                    const isOverdue =
+                      task.status !== 'concluido' &&
+                      new Date(task.prazoISO).getTime() < Date.now();
                     const isUrgent =
                       task.status !== 'concluido' &&
                       remHours < BUSINESS_RULES.SLA_PRAZO_CRITICO_HORAS;
@@ -329,14 +333,30 @@ export default function KanbanBoard({
                     return (
                       <article
                         key={task.id}
-                        className={`bg-white rounded-xl border p-4 shadow-sm space-y-3 ${
-                          prioridade === 'Alta' && task.status !== 'concluido'
-                            ? 'border-red-300'
-                            : isUnassigned
-                              ? 'border-orange-300'
-                              : 'border-slate-200'
+                        className={`rounded-xl p-4 space-y-3 transition-all ${
+                          isOverdue
+                            ? 'bg-gradient-to-br from-red-100 via-rose-50 to-red-100 border-2 border-red-600 animate-overdue-card'
+                            : prioridade === 'Alta' && task.status !== 'concluido'
+                              ? 'bg-white border border-red-300 shadow-sm'
+                              : isUnassigned
+                                ? 'bg-white border border-orange-300 shadow-sm'
+                                : 'bg-white border border-slate-200 shadow-sm'
                         }`}
                       >
+                        {/* Alerta animado para card vencido não concluído */}
+                        {isOverdue && (
+                          <div className="flex items-center justify-between gap-2 rounded-lg bg-red-600 text-white px-3 py-1.5 text-xs font-extrabold tracking-wide shadow-sm">
+                            <span className="inline-flex items-center gap-2">
+                              <span className="relative flex h-2.5 w-2.5">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-90" />
+                                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white" />
+                              </span>
+                              <AlertTriangle className="w-3.5 h-3.5 shrink-0 animate-bounce" aria-hidden="true" />
+                              PRAZO VENCIDO
+                            </span>
+                            <span className="animate-pulse">Ação imediata</span>
+                          </div>
+                        )}
                         {/* Linha 1: Prioridade + Eixo + Ações Editar/Excluir */}
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -408,13 +428,21 @@ export default function KanbanBoard({
 
                         {/* Linha 2: Título + Prazo e Carga */}
                         <div>
-                          <h3 className="text-base font-bold text-[#0F172A] leading-snug">
+                          <h3
+                            className={`text-base font-bold leading-snug ${
+                              isOverdue ? 'text-red-950' : 'text-[#0F172A]'
+                            }`}
+                          >
                             {task.titulo}
                           </h3>
                           <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-600">
                             <span
                               className={`inline-flex items-center gap-1 font-semibold ${
-                                isUrgent ? 'text-red-700' : 'text-slate-600'
+                                isOverdue
+                                  ? 'px-2 py-0.5 rounded-md bg-red-600 text-white animate-pulse'
+                                  : isUrgent
+                                    ? 'text-red-700'
+                                    : 'text-slate-600'
                               }`}
                             >
                               <Clock className="w-3.5 h-3.5" aria-hidden="true" />

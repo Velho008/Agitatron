@@ -341,6 +341,41 @@ crie uma banch e implemente a solucao  em uma nova branch
 
 ---
 
+## Prompt #10 — Pull Remoto, Configuração de E-mail, Cards Vencidos Animados em Vermelho e Alertas Críticos no Kanban
+
+- **Data / Hora:** 2026-12-12 12:14
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Sincronizar o repositório com a `origin/main` (`git pull`), adicionar painel de **Configurar E-mail** e botão **Abrir no Meu E-mail (`mailto:`)** na aba `Compartilhar & Relatórios`, destacar em **vermelho chamativo com animações** qualquer card vencido ainda não concluído (`A Fazer` ou `Em Andamento`) no Kanban, e exibir o card de **Alertas Críticos** também na aba `Oficinas & Kanban`.
+
+### Prompt Utilizado
+```text
+de um pull e configure o email na parte de compartilhar relatorios. se um card venceu ja e nao esta concluido (a fazer ou em andamento) , coloque no kanban em vermelho chamativo com animações. alem disso coloque o card de Alertas Críticos na pagina do kanbam tambem.
+```
+
+### Resposta da IA (Resumo)
+- Executou `git pull` (fast-forward até `3370e93`) e `npm install` para instalar `pdf-lib`.
+- Evoluiu `SendReportEmailPanel.tsx` e `/api/reports/send` (`GET` de status + `POST` com `emailConfig`) adicionando o painel **Configurar E-mail** (Nome do Remetente, E-mail de Resposta `Reply-To`, Assunto personalizado, Remetente/Chave Resend opcional persistidos em `localStorage`) e o botão **Abrir no Meu E-mail** (`mailto:`) para disparo imediato mesmo sem chave de API.
+- Criou a animação CSS `@keyframes overdue-pulse` (`.animate-overdue-card`) em `src/app/globals.css` e destacou cards vencidos e não concluídos no `KanbanBoard.tsx` com fundo/borda vermelha chamativa, pulso animado, indicador `animate-ping` e faixa `PRAZO VENCIDO — Ação imediata`.
+- Adicionou a opção `Já vencido (-24h)` em `TaskFormModal.tsx` e ajustou `Logística de Lanches Sexta` em `syntheticData.ts` (`-6h`) para demonstração imediata do alerta de prazo vencido.
+- Incluiu o componente `CriticalAlertsBanner` na aba `Oficinas & Kanban` em `CuidaSimplesApp.tsx`.
+
+### Artefatos Criados ou Modificados
+- `src/types/cuidasimples.ts` — Tipo `EmailSenderConfig` e campo `emailConfig` em `SendReportEmailRequest`.
+- `src/app/api/reports/send/route.ts` — Endpoint `GET` de status e suporte a `emailConfig` (remetente, reply-to, assunto e chave opcional) com trava LGPD/ECA.
+- `src/components/SendReportEmailPanel.tsx` — Painel expansível **Configurar E-mail** e botão **Abrir no Meu E-mail (`mailto:`)**.
+- `src/app/globals.css`, `src/components/KanbanBoard.tsx`, `src/components/TaskFormModal.tsx`, `src/data/syntheticData.ts` — Destaque vermelho chamativo animado para cards vencidos não concluídos.
+- `src/components/CuidaSimplesApp.tsx` — Exibição de `CriticalAlertsBanner` também na página `Oficinas & Kanban`.
+- `docs/prompts.md` & `docs/prompts_gustavo.md` — Registro da iteração.
+
+### Validação Executada
+- [x] `npm install` executado após o `git pull` (incluindo `pdf-lib`).
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

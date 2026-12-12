@@ -278,6 +278,35 @@ PARTE 3 — GOVERNANÇA DO EDITAL:
 
 ---
 
+## Prompt #08 (Geral #10) — Pull Remoto, Configuração de E-mail, Cards Vencidos Animados em Vermelho e Alertas Críticos no Kanban
+
+- **Data / Hora:** 2026-12-12 12:14
+- **Responsável (Equipe Agitatron):** Gustavo Antonio
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Sincronizar com `origin/main` (`git pull`), adicionar configuração completa de e-mail e `mailto:` em `Compartilhar & Relatórios`, destacar em vermelho chamativo animado os cards vencidos não concluídos no Kanban e exibir o card de `Alertas Críticos` na aba `Oficinas & Kanban`.
+
+### Prompt Utilizado
+```text
+de um pull e configure o email na parte de compartilhar relatorios. se um card venceu ja e nao esta concluido (a fazer ou em andamento) , coloque no kanban em vermelho chamativo com animações. alem disso coloque o card de Alertas Críticos na pagina do kanbam tambem.
+```
+
+### Resposta da IA (Resumo)
+- Executou `git pull` + `npm install` (`pdf-lib`).
+- Adicionou **Configurar E-mail** (remetente, reply-to, assunto, chave/from Resend opcionais) + **Abrir no Meu E-mail (`mailto:`)** em `SendReportEmailPanel.tsx` e `GET/POST /api/reports/send`.
+- Aplicou destaque vermelho chamativo com animação (`animate-overdue-card`, `animate-ping`, `animate-pulse` e faixa `PRAZO VENCIDO`) para cards com prazo vencido em `A Fazer` ou `Em Andamento`.
+- Adicionou `CriticalAlertsBanner` na aba `Oficinas & Kanban`.
+
+### Artefatos Criados ou Modificados
+- `src/types/cuidasimples.ts`, `src/app/api/reports/send/route.ts`, `src/components/SendReportEmailPanel.tsx`
+- `src/app/globals.css`, `src/components/KanbanBoard.tsx`, `src/components/TaskFormModal.tsx`, `src/data/syntheticData.ts`, `src/components/CuidaSimplesApp.tsx`
+- `docs/prompts.md` & `docs/prompts_gustavo.md`
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

@@ -68,12 +68,21 @@ export interface EmailRecipient {
   tipo: 'voluntario' | 'organizacao_externa';
 }
 
+export interface EmailSenderConfig {
+  senderName: string;
+  replyToEmail: string;
+  customSubject: string;
+  fromEmail: string;
+  resendApiKey: string;
+}
+
 export interface SendReportEmailRequest {
   reportKind: ReportKind;
   outputs: ShareOutputs;
   metrics: ReportMetricsSummary;
   recipients: EmailRecipient[];
   customNote?: string;
+  emailConfig?: Partial<EmailSenderConfig>;
 }
 
 export interface SendReportEmailResult {

@@ -13,3 +13,19 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+@keyframes overdue-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55), 0 8px 20px -4px rgba(220, 38, 38, 0.28);
+    transform: translateY(0);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.18), 0 12px 26px -4px rgba(220, 38, 38, 0.45);
+    transform: translateY(-2px);
+  }
+}
+
+.animate-overdue-card {
+  animation: overdue-pulse 1.6s ease-in-out infinite;
+}

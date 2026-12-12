@@ -221,7 +221,7 @@ export function createSyntheticTasks(baseTimeMs: number = Date.now()): Task[] {
       status: 'a_fazer',
       responsavelId: 'vol-ana',
       horasEstimadas: 2,
-      prazoISO: hoursFromNowISO(56, baseTimeMs),
+      prazoISO: hoursFromNowISO(-6, baseTimeMs),
       beneficiariosImpactados: 0,
       ultimaAtualizacao: updatedNow,
     },

@@ -805,25 +805,31 @@ export default function CuidaSimplesApp() {
         )}
 
         {activeTab === 'oficinas' && (
-          <KanbanBoard
-            tasks={state.tasks}
-            volunteers={state.volunteers}
-            selectedEixo={selectedEixo}
-            selectedPriority={selectedPriority}
-            showQuickAI={showQuickAI}
-            isProcessingAI={isProcessingAI}
-            lastAIResult={lastAIResult}
-            onSelectEixo={setSelectedEixo}
-            onSelectPriority={setSelectedPriority}
-            onToggleQuickAI={() => setShowQuickAI((prev) => !prev)}
-            onSubmitQuickAI={handleSubmitQuickAI}
-            onOpenNewTask={handleOpenNewTask}
-            onOpenEditTask={handleOpenEditTask}
-            onDeleteTask={handleDeleteTask}
-            onChangeStatus={handleChangeStatus}
-            onChangeAssignee={handleChangeAssignee}
-            onChangePriority={handleChangePriority}
-          />
+          <div className="space-y-6">
+            <CriticalAlertsBanner
+              alerts={criticalAlerts}
+              onResolveAlert={handleResolveAlert}
+            />
+            <KanbanBoard
+              tasks={state.tasks}
+              volunteers={state.volunteers}
+              selectedEixo={selectedEixo}
+              selectedPriority={selectedPriority}
+              showQuickAI={showQuickAI}
+              isProcessingAI={isProcessingAI}
+              lastAIResult={lastAIResult}
+              onSelectEixo={setSelectedEixo}
+              onSelectPriority={setSelectedPriority}
+              onToggleQuickAI={() => setShowQuickAI((prev) => !prev)}
+              onSubmitQuickAI={handleSubmitQuickAI}
+              onOpenNewTask={handleOpenNewTask}
+              onOpenEditTask={handleOpenEditTask}
+              onDeleteTask={handleDeleteTask}
+              onChangeStatus={handleChangeStatus}
+              onChangeAssignee={handleChangeAssignee}
+              onChangePriority={handleChangePriority}
+            />
+          </div>
         )}
 
         {activeTab === 'equipe' && (
