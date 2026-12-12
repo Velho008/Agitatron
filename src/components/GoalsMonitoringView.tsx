@@ -83,6 +83,14 @@ const CHANNEL_META: Record<
     label: 'Painel de Monitoramento',
     badgeClass: 'bg-slate-200 text-slate-800',
   },
+  pdf_download: {
+    label: 'Relatório PDF',
+    badgeClass: 'bg-sky-100 text-sky-900',
+  },
+  email_pdf: {
+    label: 'Envio por E-mail (PDF)',
+    badgeClass: 'bg-indigo-100 text-indigo-900',
+  },
 };
 
 function offsetYMD(days: number): string {

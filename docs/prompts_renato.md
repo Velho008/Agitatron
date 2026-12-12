@@ -297,3 +297,143 @@ vamos prosseguir com o merge na main
 ### Validação Executada
 - [x] Verificação de `origin/main` antes do merge.
 - [x] Merge na `main` e push para `origin/main` sem expor `.env.local`.
+
+---
+
+## Prompt #14 — Diagnóstico de Envio de E-mail na Máquina de Outro Integrante
+
+- **Data / Hora:** 2026-12-12 12:11
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Diagnosticar por que o teste de envio de e-mail realizado na máquina de outro membro da equipe não entregou no e-mail do Renato e orientar as soluções possíveis.
+
+### Prompt Utilizado
+```text
+meu amigo foi testar na maquina dele, ele fez tudo certo mas nao enviou o email no meu email oq pode ser?
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #14 (diagnóstico técnico; sem alteração de código).
+
+### Validação Executada
+- [x] Revisão das regras de envio da rota `src/app/api/reports/send/route.ts` e restrições do sandbox do Resend (`onboarding@resend.dev`).
+
+---
+
+## Prompt #15 — Pull da `main` (Módulo de Metas & Config de E-mail) e Reestruturação dos Relatórios PDF e E-mail
+
+- **Data / Hora:** 2026-12-12 12:37
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Puxar as últimas alterações da `origin/main` (módulo de Metas & Monitoramento + configuração de e-mail na UI) e reestruturar a geração de PDF, o corpo HTML do e-mail e o histórico de relatórios para refletir integralmente todos os dados reais do software (desempenho por eixo, metas batidas/em desvio, taxa de conclusão no prazo, situação da equipe e alertas).
+
+### Prompt Utilizado
+```text
+faça o pull da main, e reestruture a parte de relatorios e envios ao email para adequar as informações contidas no software
+```
+
+### Artefatos Criados ou Modificados
+- `src/types/cuidasimples.ts` — Enriquecido `ReportMetricsSummary` com `eixosBreakdown`, `goalsSummary` e `teamSummary`; adicionados canais `pdf_download` e `email_pdf` em `ReportChannel`.
+- `src/lib/pdfGenerator.ts` — PDF reestruturado com KPIs atualizados (incluindo Metas Batidas), seções de *Desempenho por Eixo de Atuação*, *Acompanhamento de Metas e Indicadores*, *Situação da Equipe e Alertas Operacionais* e selo LGPD/ECA em todos os campos.
+- `src/app/api/reports/send/route.ts` — Corpo HTML do e-mail enriquecido com tabela de KPIs, resumo por eixo e metas do ciclo; mensagem de erro clara para restrição de sandbox do Resend (`onboarding@resend.dev`).
+- `src/components/CuidaSimplesApp.tsx` — Cálculo e envio das métricas completas (`eixosBreakdown`, `goalsSummary`, `teamSummary`) para `ShareImpactView` e registro automático de downloads PDF e envios por e-mail no `reportHistory`.
+- `src/components/ShareImpactModal.tsx`, `src/components/SendReportEmailPanel.tsx`, `src/components/GoalsMonitoringView.tsx` — Faixa de indicadores sincronizados na tela de relatórios, descrições atualizadas dos tipos de PDF, resumo consolidado no `mailto:` e badges de `Relatório PDF` / `Envio por E-mail (PDF)` no histórico de monitoramento.
+- `docs/prompts_renato.md` — Registro do Prompt #15.
+
+### Validação Executada
+- [x] `git pull --ff-only origin main` concluído (`3370e93..b68b8ce`).
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada.
+
+---
+
+## Prompt #16 — Análise da Diferença Entre os Boletins e Motivo da Semelhança
+
+- **Data / Hora:** 2026-12-12 12:44
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Explicar a diferença conceitual entre os 3 tipos de relatórios/boletins disponíveis no sistema e diagnosticar por que eles estão visualmente muito parecidos no PDF e no e-mail.
+
+### Prompt Utilizado
+```text
+qual a diferença entre os boletins? e pq todos eles são iguais?
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #16 (análise diagnóstica; sem alteração de código).
+
+### Validação Executada
+- [x] Inspeção de `src/lib/aiEngine.ts`, `src/lib/pdfGenerator.ts`, `src/app/api/reports/send/route.ts` e `src/data/syntheticData.ts`.
+
+---
+
+## Prompt #17 — Diferenciação Real dos 3 Formatos de Relatório (PDF + Corpo do E-mail)
+
+- **Data / Hora:** 2026-12-12 12:45
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Diferenciar visualmente e no conteúdo os 3 tipos de relatórios no PDF e no corpo HTML do e-mail: (1) Boletim para Parceiros (azul, foco externo em eixos e metas), (2) Comunicado Comunitário (laranja acolhedor, celebração das oficinas concluídas) e (3) Relatório Interno de Gestão (slate/executivo, carga por voluntário, alertas críticos, mapa do Kanban e metas em desvio).
+
+### Prompt Utilizado
+```text
+sim
+```
+
+### Artefatos Criados ou Modificados
+- `src/types/cuidasimples.ts` — Adicionados `ReportVolunteerLoadItem`, `ReportTaskSnapshotItem` e `ReportAlertSnapshotItem` em `ReportTeamSummary`.
+- `src/components/CuidaSimplesApp.tsx` — Envio do detalhamento real de carga dos voluntários, alertas críticos ativos e mapa de tarefas para `ShareImpactView`.
+- `src/lib/pdfGenerator.ts` — 3 layouts, paletas e conteúdos distintos por `ReportKind` (`boletim-parceiros`, `comunicado-comunitario`, `relatorio-interno-gestao`), todos protegidos por `sanitizeLGPD()`.
+- `src/app/api/reports/send/route.ts` — 3 templates HTML de e-mail distintos (cores, KPIs e blocos específicos por público).
+- `src/components/SendReportEmailPanel.tsx` — Rótulos e descrições claras para os 3 formatos.
+- `docs/prompts_renato.md` — Registro do Prompt #17.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm run build` aprovado sem erros.
+- [x] `npm test` (5/5) aprovado.
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada.
+
+---
+
+## Prompt #18 — Pull da `origin/main`
+
+- **Data / Hora:** 2026-12-12 13:27
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Puxar as últimas atualizações de `origin/main` preservando as alterações locais da reestruturação dos 3 formatos de relatórios PDF e e-mail.
+
+### Prompt Utilizado
+```text
+da um pull na main ai
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #18.
+
+### Validação Executada
+- [x] `git fetch origin` e sincronização com `origin/main`.
+
+---
+
+## Prompt #19 — Commit e Push da Reestruturação dos Relatórios PDF e E-mail na `main`
+
+- **Data / Hora:** 2026-12-12 13:29
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Commitar na branch `main` e enviar para `origin/main` a reestruturação e diferenciação dos 3 formatos de relatórios PDF e templates de e-mail integrados com o módulo de Metas & Monitoramento.
+
+### Prompt Utilizado
+```text
+pode commitar as minhas alteracoes na main
+```
+
+### Artefatos Criados ou Modificados
+- `docs/prompts_renato.md` — Registro do Prompt #19.
+- `docs/prompts.md` — Consolidação do prompt no registro geral da equipe.
+- Commit e push realizados na branch `main`.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado sem erros.
+- [x] `npm test` (5/5) aprovado.
+- [x] Commit e push para `origin/main` sem expor `.env.local`.

@@ -48,12 +48,77 @@ export interface ExternalOrganization {
 
 export type ReportKind = 'boletim' | 'comunitario' | 'completo';
 
+export interface ReportEixoSummary {
+  eixo: Eixo;
+  eixoLabel: string;
+  concluido: number;
+  total: number;
+  beneficiarios: number;
+}
+
+export interface ReportGoalSummaryItem {
+  titulo: string;
+  eixoLabel: string;
+  atual: number;
+  meta: number;
+  unidade: GoalMetricUnit;
+  progressoPercentual: number;
+  status: GoalStatus;
+  alertaDesvio: boolean;
+}
+
+export interface ReportGoalsSummary {
+  totalMetas: number;
+  metasBatidas: number;
+  metasEmDesvio: number;
+  taxaConclusaoNoPrazo: number;
+  items: ReportGoalSummaryItem[];
+}
+
+export interface ReportVolunteerLoadItem {
+  nome: string;
+  papel: string;
+  horasSemanais: number;
+  limiteHoras: number;
+  tarefasAtivas: number;
+  statusCarga: 'saudavel' | 'atencao' | 'sobrecarregado';
+}
+
+export interface ReportTaskSnapshotItem {
+  titulo: string;
+  eixoLabel: string;
+  status: TaskStatus;
+  prioridade: TaskPriority;
+  responsavelNome: string;
+  horasEstimadas: number;
+}
+
+export interface ReportAlertSnapshotItem {
+  titulo: string;
+  severidade: AlertSeverity;
+  mensagem: string;
+}
+
+export interface ReportTeamSummary {
+  totalVoluntarios: number;
+  sobrecarregados: number;
+  tarefasAtrasadas: number;
+  tarefasSemResponsavel: number;
+  tarefasPrioridadeAltaPendentes: number;
+  voluntarios?: ReportVolunteerLoadItem[];
+  alertasAtivos?: ReportAlertSnapshotItem[];
+  tarefasResumo?: ReportTaskSnapshotItem[];
+}
+
 export interface ReportMetricsSummary {
   totalBeneficiaries: number;
   completedTasks: number;
   totalTasks: number;
   criticalAlertsCount: number;
   horasPoupadasIA: number;
+  eixosBreakdown?: ReportEixoSummary[];
+  goalsSummary?: ReportGoalsSummary;
+  teamSummary?: ReportTeamSummary;
 }
 
 export interface ReportPdfRequest {
@@ -303,7 +368,9 @@ export type ReportChannel =
   | 'boletim_executivo'
   | 'comunitario_whatsapp'
   | 'comunitario_instagram'
-  | 'monitoramento_gestao';
+  | 'monitoramento_gestao'
+  | 'pdf_download'
+  | 'email_pdf';
 
 export interface ReportHistoryEntry {
   id: string;

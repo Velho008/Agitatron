@@ -460,6 +460,34 @@ deixe esses cards de formulario mais bonitos e atrelados com o design do resto d
 
 ---
 
+## Prompt #14 — Reestruturação e Diferenciação dos 3 Formatos de Relatórios PDF e E-mail (Integrados com Metas & Equipe)
+
+- **Data / Hora:** 2026-12-12 12:37–13:29
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Reestruturar os relatórios em PDF, os templates HTML de e-mail e o histórico de relatórios para refletir todos os dados reais do software (eixos, metas batidas/em desvio, taxa no prazo, carga por voluntário, alertas críticos e Kanban) com 3 formatos visualmente e funcionalmente distintos.
+
+### Prompt Utilizado
+```text
+faça o pull da main, e reestruture a parte de relatorios e envios ao email para adequar as informações contidas no software
+(+ diferenciação real dos 3 boletins/formatos no PDF e e-mail — histórico detalhado em docs/prompts_renato.md)
+```
+
+### Artefatos Criados ou Modificados
+- `src/types/cuidasimples.ts` — Enriquecido `ReportMetricsSummary` com `eixosBreakdown`, `goalsSummary` e `teamSummary` (voluntários, alertas ativos e tarefas); adicionados canais `pdf_download` e `email_pdf` em `ReportChannel`.
+- `src/lib/pdfGenerator.ts` — 3 layouts, paletas e conteúdos distintos (`boletim-parceiros`, `comunicado-comunitario`, `relatorio-interno-gestao`) com trava obrigatória `sanitizeLGPD()`.
+- `src/app/api/reports/send/route.ts` — 3 templates HTML de e-mail distintos e tratamento amigável para restrição de sandbox do Resend.
+- `src/components/CuidaSimplesApp.tsx`, `src/components/ShareImpactModal.tsx`, `src/components/SendReportEmailPanel.tsx`, `src/components/GoalsMonitoringView.tsx` — Sincronização de métricas em tempo real, faixa de indicadores na tela de relatórios e registro automático de PDFs/e-mails no Histórico de Relatórios.
+- `docs/prompts.md`, `docs/prompts_renato.md` — Registro auditável dos prompts.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado
+- [x] `npm test` (5/5) aprovado
+- [x] `npm run build` aprovado
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

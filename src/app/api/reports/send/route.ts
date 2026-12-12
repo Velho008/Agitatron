@@ -121,25 +121,162 @@ export async function POST(request: NextRequest) {
     // Modo 1: Envio real via Resend REST API (quando RESEND_API_KEY está configurada)
     if (resendApiKey) {
       const pdfBase64 = Buffer.from(generated.pdfBytes).toString('base64');
+      const m = body.metrics;
+      const goals = m.goalsSummary;
+      const team = m.teamSummary;
+
+      const headerBg =
+        body.reportKind === 'comunitario'
+          ? '#EA580C'
+          : body.reportKind === 'completo'
+            ? '#0F172A'
+            : '#1E3A8A';
+
+      const noteBlock = cleanNote
+        ? `<div style="background: #f8fafc; border-left: 4px solid ${headerBg}; padding: 12px 14px; margin: 16px 0; font-size: 14px;"><strong>Mensagem da Coordenação (${cleanSenderName}):</strong><br/>${cleanNote.replace(/\n/g, '<br/>')}</div>`
+        : '';
+
+      let specificContentHtml = '';
+
+      if (body.reportKind === 'comunitario') {
+        const cleanSocial = sanitizeLGPD(body.outputs.whatsappInstagram || '').sanitizedText;
+        specificContentHtml = `
+          <p style="margin-top: 0; font-size: 14px;">Olá! Compartilhamos com carinho as novidades da semana do <strong>Programa Quem Ama Cuida</strong>. O comunicado completo também está anexado em <strong>PDF</strong>.</p>
+          ${noteBlock}
+          <div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 14px 16px; margin: 14px 0; font-size: 13.5px; color: #431407; white-space: pre-line; line-height: 1.55;">
+            ${cleanSocial}
+          </div>
+        `;
+      } else if (body.reportKind === 'completo') {
+        const volHtml =
+          team?.voluntarios && team.voluntarios.length > 0
+            ? `<div style="margin: 14px 0;">
+                <p style="margin: 0 0 6px; font-size: 13px; font-weight: bold; color: #0f172a;">Carga Atual da Equipe (${team.sobrecarregados} em sobrecarga)</p>
+                <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.55;">
+                  ${team.voluntarios
+                    .map(
+                      (v) =>
+                        `<li><strong>${v.nome}:</strong> ${v.horasSemanais}h/${v.limiteHoras}h • ${v.tarefasAtivas} tarefas${v.statusCarga === 'sobrecarregado' ? ' — <span style="color:#b91c1c;font-weight:bold;">SOBRECARREGADO</span>' : ''}</li>`
+                    )
+                    .join('')}
+                </ul>
+              </div>`
+            : '';
+
+        const alertsHtml =
+          team?.alertasAtivos && team.alertasAtivos.length > 0
+            ? `<div style="margin: 14px 0; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 14px;">
+                <p style="margin: 0 0 6px; font-size: 13px; font-weight: bold; color: #991b1b;">Alertas Críticos Ativos (${team.alertasAtivos.length})</p>
+                <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #7f1d1d; line-height: 1.5;">
+                  ${team.alertasAtivos
+                    .map((a) => `<li><strong>${a.titulo}:</strong> ${sanitizeLGPD(a.mensagem).sanitizedText}</li>`)
+                    .join('')}
+                </ul>
+              </div>`
+            : '';
+
+        specificContentHtml = `
+          <p style="margin-top: 0; font-size: 14px;">Segue o <strong>Relatório Interno de Gestão</strong> em PDF com o panorama completo de equipe, alertas críticos, mapa de oficinas e metas.</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin: 14px 0; border-collapse: separate; border-spacing: 8px 0;">
+            <tr>
+              <td style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#64748b;">Oficinas</div>
+                <div style="font-size:18px; font-weight:bold; color:#0F172A;">${m.completedTasks}/${m.totalTasks}</div>
+              </td>
+              <td style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#64748b;">Alertas Críticos</div>
+                <div style="font-size:18px; font-weight:bold; color:#b91c1c;">${m.criticalAlertsCount}</div>
+              </td>
+              <td style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#64748b;">Metas em Desvio</div>
+                <div style="font-size:18px; font-weight:bold; color:#EA580C;">${goals?.metasEmDesvio ?? 0}</div>
+              </td>
+              <td style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#64748b;">Tempo Poupado</div>
+                <div style="font-size:18px; font-weight:bold; color:#059669;">${m.horasPoupadasIA.toFixed(1)}h/sem</div>
+              </td>
+            </tr>
+          </table>
+          ${noteBlock}
+          ${volHtml}
+          ${alertsHtml}
+        `;
+      } else {
+        // boletim (Parceiros & Apoiadores)
+        const eixosHtml =
+          m.eixosBreakdown && m.eixosBreakdown.length > 0
+            ? `<div style="margin: 14px 0;">
+                <p style="margin: 0 0 8px; font-size: 13px; font-weight: bold; color: #0f172a;">Impacto por Eixo Social</p>
+                <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #334155; line-height: 1.6;">
+                  ${m.eixosBreakdown
+                    .map(
+                      (e) =>
+                        `<li><strong>${e.eixoLabel}:</strong> ${e.concluido}/${e.total} oficinas concluídas • ${e.beneficiarios} beneficiários</li>`
+                    )
+                    .join('')}
+                </ul>
+              </div>`
+            : '';
+
+        const goalsHtml =
+          goals && goals.totalMetas > 0
+            ? `<div style="margin: 14px 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;">
+                <p style="margin: 0 0 6px; font-size: 13px; font-weight: bold; color: #0f172a;">
+                  Metas Pactuadas: ${goals.metasBatidas}/${goals.totalMetas} batidas • ${goals.taxaConclusaoNoPrazo}% concluído no prazo
+                </p>
+                <ul style="margin: 0; padding-left: 18px; font-size: 12.5px; color: #334155; line-height: 1.5;">
+                  ${goals.items
+                    .slice(0, 5)
+                    .map(
+                      (g) =>
+                        `<li>${sanitizeLGPD(g.titulo).sanitizedText}: <strong>${g.atual}/${g.meta} ${g.unidade}</strong> (${g.progressoPercentual}%)</li>`
+                    )
+                    .join('')}
+                </ul>
+              </div>`
+            : '';
+
+        specificContentHtml = `
+          <p style="margin-top: 0; font-size: 14px;">Olá! Segue em anexo o <strong>Boletim de Impacto Social em PDF</strong> do Programa Quem Ama Cuida com os resultados consolidados para parceiros e apoiadores.</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin: 14px 0; border-collapse: separate; border-spacing: 8px 0;">
+            <tr>
+              <td style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#64748b;">Beneficiários</div>
+                <div style="font-size:18px; font-weight:bold; color:#1E3A8A;">${m.totalBeneficiaries}</div>
+              </td>
+              <td style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#64748b;">Oficinas</div>
+                <div style="font-size:18px; font-weight:bold; color:#1E3A8A;">${m.completedTasks}/${m.totalTasks}</div>
+              </td>
+              <td style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#64748b;">Metas Batidas</div>
+                <div style="font-size:18px; font-weight:bold; color:#059669;">${goals ? `${goals.metasBatidas}/${goals.totalMetas}` : '—'}</div>
+              </td>
+              <td style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; text-align:center;">
+                <div style="font-size:11px; color:#64748b;">No Prazo</div>
+                <div style="font-size:18px; font-weight:bold; color:#1E3A8A;">${goals ? `${goals.taxaConclusaoNoPrazo}%` : '100%'}</div>
+              </td>
+            </tr>
+          </table>
+          ${noteBlock}
+          ${eixosHtml}
+          ${goalsHtml}
+        `;
+      }
 
       const htmlBody = `
         <div style="font-family: Arial, sans-serif; color: #1e293b; max-width: 640px; margin: 0 auto;">
-          <div style="background: #1E3A8A; color: #ffffff; padding: 20px 24px; border-radius: 12px 12px 0 0;">
+          <div style="background: ${headerBg}; color: #ffffff; padding: 20px 24px; border-radius: 12px 12px 0 0;">
             <p style="margin: 0; font-size: 12px; opacity: 0.9;">Programa Quem Ama Cuida (Recife/PE) • ${cleanSenderName}</p>
             <h2 style="margin: 6px 0 0; font-size: 20px;">${generated.title}</h2>
           </div>
-          <div style="border: 1px solid #e2e8f0; border-top: none; padding: 20px 24px; border-radius: 0 0 12px 12px;">
-            <p style="margin-top: 0;">Olá! Segue em anexo o relatório em <strong>PDF</strong> gerado pelo <strong>CuidaSimples</strong>.</p>
-            ${
-              cleanNote
-                ? `<div style="background: #f8fafc; border-left: 4px solid #1E3A8A; padding: 12px 14px; margin: 16px 0; font-size: 14px;"><strong>Mensagem da Coordenação (${cleanSenderName}):</strong><br/>${cleanNote.replace(/\n/g, '<br/>')}</div>`
-                : ''
-            }
-            <p style="font-size: 13px; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 10px 12px; border-radius: 8px;">
-              <strong>Conformidade LGPD/ECA Verificada:</strong> Todos os dados apresentados no relatório são agregados e passaram pela trava automática de anonimização.
+          <div style="border: 1px solid #e2e8f0; border-top: none; padding: 20px 24px; border-radius: 0 0 12px 12px; background: #ffffff;">
+            ${specificContentHtml}
+            <p style="font-size: 12.5px; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 10px 12px; border-radius: 8px;">
+              <strong>Conformidade LGPD/ECA Verificada:</strong> Todos os dados apresentados no e-mail e no PDF anexo são agregados e passaram pela trava automática de anonimização.
             </p>
             <p style="font-size: 12px; color: #64748b; margin-bottom: 0;">
-              Enviado em ${new Date(sentAtISO).toLocaleString('pt-BR')} • ${cleanSenderName} — CuidaSimples.
+              Anexo: <strong>${generated.fileName}</strong> • Enviado em ${new Date(sentAtISO).toLocaleString('pt-BR')} • ${cleanSenderName} — CuidaSimples.
             </p>
           </div>
         </div>
@@ -178,10 +315,15 @@ export async function POST(request: NextRequest) {
           resendResponse.status,
           errorText
         );
+        const isSandboxRestriction =
+          resendResponse.status === 403 &&
+          /testing emails|own email address|verify a domain/i.test(errorText);
+
         return NextResponse.json(
           {
-            error:
-              'Falha ao enviar pelo provedor de e-mail configurado. Verifique a chave Resend e o e-mail remetente.',
+            error: isSandboxRestriction
+              ? 'O remetente de teste do Resend (onboarding@resend.dev) só permite enviar para o e-mail dono da conta Resend. Remova outros destinatários fictícios ou configure um domínio verificado em "Configurar E-mail".'
+              : 'Falha ao enviar pelo provedor de e-mail configurado. Verifique a chave Resend e o e-mail remetente.',
           },
           { status: 502 }
         );

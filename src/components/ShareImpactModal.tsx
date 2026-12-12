@@ -29,7 +29,12 @@ interface ShareImpactViewProps {
   onManualEdit: () => void;
   onRegenerate: () => void;
   onRecordReportCopy?: (
-    channel: 'comunitario_whatsapp' | 'comunitario_instagram' | 'boletim_executivo'
+    channel:
+      | 'comunitario_whatsapp'
+      | 'comunitario_instagram'
+      | 'boletim_executivo'
+      | 'pdf_download'
+      | 'email_pdf'
   ) => void;
 }
 
@@ -116,6 +121,7 @@ export default function ShareImpactView({
       anchor.click();
       anchor.remove();
       window.URL.revokeObjectURL(url);
+      onRecordReportCopy?.('pdf_download');
     } catch {
       setPdfError('Erro de conexão ao baixar o PDF.');
     } finally {
@@ -189,6 +195,44 @@ export default function ShareImpactView({
         </div>
       ) : (
         <>
+          {/* Faixa de indicadores reais sincronizados com o PDF e E-mail */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                Dados reais sincronizados automaticamente no PDF e no E-mail
+              </p>
+              <span className="text-xs font-semibold text-emerald-700">
+                Atualizado com Painel, Kanban, Equipe e Metas
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+                <p className="text-[11px] text-slate-500">Beneficiários Ativos</p>
+                <p className="text-base font-bold text-[#1E3A8A]">{metrics.totalBeneficiaries}</p>
+              </div>
+              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+                <p className="text-[11px] text-slate-500">Oficinas Concluídas</p>
+                <p className="text-base font-bold text-[#1E3A8A]">
+                  {metrics.completedTasks}/{metrics.totalTasks}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+                <p className="text-[11px] text-slate-500">Metas Batidas</p>
+                <p className="text-base font-bold text-[#059669]">
+                  {metrics.goalsSummary
+                    ? `${metrics.goalsSummary.metasBatidas}/${metrics.goalsSummary.totalMetas}`
+                    : '—'}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+                <p className="text-[11px] text-slate-500">Conclusão no Prazo</p>
+                <p className="text-base font-bold text-[#EA580C]">
+                  {metrics.goalsSummary ? `${metrics.goalsSummary.taxaConclusaoNoPrazo}%` : '—'}
+                </p>
+              </div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
             {/* Coluna Esquerda: Divulgação Comunitária (WhatsApp & Instagram editáveis) */}
             <article className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4">
@@ -388,6 +432,7 @@ export default function ShareImpactView({
               metrics={metrics}
               onDownloadPdf={handleDownloadPdf}
               downloadingKind={downloadingKind}
+              onRecordEmailSent={() => onRecordReportCopy?.('email_pdf')}
             />
           )}
         </>

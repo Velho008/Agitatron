@@ -33,23 +33,24 @@ interface SendReportEmailPanelProps {
   metrics: ReportMetricsSummary;
   onDownloadPdf: (kind: ReportKind) => Promise<void>;
   downloadingKind: ReportKind | null;
+  onRecordEmailSent?: () => void;
 }
 
 const REPORT_OPTIONS: { id: ReportKind; label: string; desc: string }[] = [
   {
     id: 'boletim',
-    label: 'Boletim Executivo',
-    desc: 'Indicadores e envio de relatórios para parceiros e apoiadores',
+    label: 'Boletim para Parceiros',
+    desc: 'Visual azul: impacto por eixo, metas pactuadas e resumo externo',
   },
   {
     id: 'comunitario',
-    label: 'Divulgação Comunitária',
-    desc: 'Resumo acolhedor das oficinas para equipe e famílias',
+    label: 'Comunicado Comunitário',
+    desc: 'Visual laranja acolhedor: celebração das oficinas para famílias/equipe',
   },
   {
     id: 'completo',
-    label: 'Relatório Completo',
-    desc: 'Boletim Executivo + Divulgação Comunitária no mesmo PDF',
+    label: 'Relatório Interno de Gestão',
+    desc: 'Visual executivo: carga por voluntário, alertas críticos, Kanban e metas',
   },
 ];
 
@@ -70,6 +71,7 @@ export default function SendReportEmailPanel({
   metrics,
   onDownloadPdf,
   downloadingKind,
+  onRecordEmailSent,
 }: SendReportEmailPanelProps) {
   const [reportKind, setReportKind] = useState<ReportKind>('boletim');
   const [selectedRecipients, setSelectedRecipients] = useState<EmailRecipient[]>(() => {
@@ -218,7 +220,11 @@ export default function SendReportEmailPanel({
           ? outputs.boletimExecutivo
           : `${outputs.boletimExecutivo}\n\n==================================\n\n${outputs.whatsappInstagram}`;
 
-    const fullBody = `${notePart}${sanitizeLGPD(reportBody).sanitizedText}\n\n--\n${emailConfig.senderName || 'CuidaSimples'}`;
+    const goalsSummaryLine = metrics.goalsSummary
+      ? `Indicadores consolidados: ${metrics.totalBeneficiaries} beneficiários | ${metrics.completedTasks}/${metrics.totalTasks} oficinas concluídas | ${metrics.goalsSummary.metasBatidas}/${metrics.goalsSummary.totalMetas} metas batidas (${metrics.goalsSummary.taxaConclusaoNoPrazo}% no prazo).\n\n`
+      : '';
+
+    const fullBody = `${notePart}${goalsSummaryLine}${sanitizeLGPD(reportBody).sanitizedText}\n\n--\n${emailConfig.senderName || 'CuidaSimples'}`;
     const mailtoUrl = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(fullBody)}`;
@@ -262,6 +268,7 @@ export default function SendReportEmailPanel({
       }
 
       setSendResult(data);
+      onRecordEmailSent?.();
     } catch {
       setErrorMessage('Erro de comunicação ao tentar enviar o relatório em PDF.');
     } finally {

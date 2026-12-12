@@ -15,6 +15,8 @@ import TaskFormModal, { TaskFormData } from '@/components/TaskFormModal';
 import VolunteerLoadBar from '@/components/VolunteerLoadBar';
 import {
   BUSINESS_RULES,
+  EIXO_LIST,
+  EIXOS_META,
   SYNTHETIC_VOLUNTEERS,
   createInitialAppState,
   createSyntheticGoals,
@@ -680,7 +682,11 @@ export default function CuidaSimplesApp() {
   function handleRecordReportCopy(
     channel: Extract<
       ReportChannel,
-      'boletim_executivo' | 'comunitario_whatsapp' | 'comunitario_instagram'
+      | 'boletim_executivo'
+      | 'comunitario_whatsapp'
+      | 'comunitario_instagram'
+      | 'pdf_download'
+      | 'email_pdf'
     >
   ) {
     const nowMs = Date.now();
@@ -693,9 +699,11 @@ export default function CuidaSimplesApp() {
     });
 
     const titleByChannel: Record<typeof channel, string> = {
-      boletim_executivo: 'Boletim Executivo Copiado — Doadores e Parceiros',
+      boletim_executivo: 'Boletim Executivo Copiado — Apoiadores e Parceiros',
       comunitario_whatsapp: 'Divulgação Comunitária Copiada (WhatsApp)',
       comunitario_instagram: 'Divulgação Comunitária Copiada (Instagram)',
+      pdf_download: 'Relatório de Impacto e Metas Exportado em PDF',
+      email_pdf: 'Relatório PDF Enviado por E-mail (Equipe / Parceiros)',
     };
 
     const entry: ReportHistoryEntry = {
@@ -955,6 +963,85 @@ export default function CuidaSimplesApp() {
               totalTasks: state.tasks.length,
               criticalAlertsCount: criticalAlerts.length,
               horasPoupadasIA: state.horasPoupadasIA,
+              eixosBreakdown: EIXO_LIST.map((eixoMeta) => {
+                const eixoTasks = state.tasks.filter((t) => t.eixo === eixoMeta.id);
+                return {
+                  eixo: eixoMeta.id,
+                  eixoLabel: eixoMeta.shortLabel,
+                  concluido: eixoTasks.filter((t) => t.status === 'concluido').length,
+                  total: eixoTasks.length,
+                  beneficiarios: eixoTasks.reduce(
+                    (acc, t) => acc + t.beneficiariosImpactados,
+                    0
+                  ),
+                };
+              }),
+              goalsSummary: (() => {
+                const totalMetas = goalsProgress.length;
+                const metasBatidas = goalsProgress.filter(
+                  (g) => g.status === 'Meta Batida'
+                ).length;
+                const metasEmDesvio = goalsProgress.filter((g) => g.alertaDesvio).length;
+                const onTimeCount = deliveryRecords.filter((r) => r.noPrazo).length;
+                const taxaConclusaoNoPrazo =
+                  deliveryRecords.length > 0
+                    ? Math.round((onTimeCount / deliveryRecords.length) * 100)
+                    : 100;
+                return {
+                  totalMetas,
+                  metasBatidas,
+                  metasEmDesvio,
+                  taxaConclusaoNoPrazo,
+                  items: goalsProgress.map((gp) => ({
+                    titulo: gp.goal.titulo,
+                    eixoLabel: EIXOS_META[gp.goal.eixo].shortLabel,
+                    atual: gp.atual,
+                    meta: gp.meta,
+                    unidade: gp.goal.unidade,
+                    progressoPercentual: gp.progressoPercentual,
+                    status: gp.status,
+                    alertaDesvio: gp.alertaDesvio,
+                  })),
+                };
+              })(),
+              teamSummary: {
+                totalVoluntarios: state.volunteers.length,
+                sobrecarregados: volunteersWithLoad.filter(
+                  (v) => v.statusCarga === 'sobrecarregado'
+                ).length,
+                tarefasAtrasadas: criticalAlerts.filter(
+                  (a) => a.tipo === 'prazo_critico'
+                ).length,
+                tarefasSemResponsavel: state.tasks.filter(
+                  (t) => t.status !== 'concluido' && t.responsavelId === null
+                ).length,
+                tarefasPrioridadeAltaPendentes: state.tasks.filter(
+                  (t) => t.status !== 'concluido' && t.prioridade === 'Alta'
+                ).length,
+                voluntarios: volunteersWithLoad.map((v) => ({
+                  nome: v.nome,
+                  papel: v.papel,
+                  horasSemanais: v.horasSemanais,
+                  limiteHoras: v.limiteHoras,
+                  tarefasAtivas: v.tarefasAtivas,
+                  statusCarga: v.statusCarga,
+                })),
+                alertasAtivos: criticalAlerts.map((a) => ({
+                  titulo: a.titulo,
+                  severidade: a.severidade,
+                  mensagem: a.mensagem,
+                })),
+                tarefasResumo: state.tasks.map((t) => ({
+                  titulo: t.titulo,
+                  eixoLabel: EIXOS_META[t.eixo].shortLabel,
+                  status: t.status,
+                  prioridade: t.prioridade,
+                  responsavelNome:
+                    state.volunteers.find((v) => v.id === t.responsavelId)?.nome ??
+                    'Sem responsável',
+                  horasEstimadas: t.horasEstimadas,
+                })),
+              },
             }}
             hasManualEdit={shareHasManualEdit}
             onManualEdit={() => setShareHasManualEdit(true)}
