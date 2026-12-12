@@ -310,6 +310,37 @@ implemente a seguinte funcionalidade:  na aba equipe&carga existe a possibilidad
 
 ---
 
+## Prompt #09 — Exportação de Relatórios em PDF, Envio por E-mail e Adequação de Terminologia (OSC)
+
+- **Data / Hora:** 2026-12-12 11:20–11:55
+- **Responsável (Equipe Agitatron):** Renato
+- **Modelo / Agente Utilizado:** Antigravity
+- **Objetivo:** Implementar exportação em PDF dos relatórios de impacto e envio por e-mail com anexo PDF para voluntários e/ou organizações externas (Resend API + fallback offline), além de substituir menções a "prestação de contas" por "envio de relatórios de impacto" em toda a aplicação, preservando 100% dados sintéticos e trava obrigatória LGPD/ECA.
+
+### Prompt Utilizado
+```text
+crie uma banch e implemente a solucao  em uma nova branch
+(+ adequação de terminologia para OSC sem fins lucrativos e merge na main — histórico detalhado em docs/prompts_renato.md)
+```
+
+### Artefatos Criados ou Modificados
+- `package.json`, `package-lock.json` — Adicionada dependência `pdf-lib`.
+- `.env.example` — Variáveis opcionais `RESEND_API_KEY` e `REPORT_FROM_EMAIL`.
+- `src/types/cuidasimples.ts`, `src/data/syntheticData.ts` — E-mails sintéticos para voluntários e organizações externas parceiras + tipos de PDF/e-mail + renomeação da tarefa para `Envio de Relatório Mensal aos Parceiros`.
+- `src/lib/pdfGenerator.ts` — Gerador de PDF estruturado com `pdf-lib` e sanitização obrigatória `sanitizeLGPD()`.
+- `src/app/api/reports/pdf/route.ts` — Endpoint `POST /api/reports/pdf` para download de PDF.
+- `src/app/api/reports/send/route.ts` — Endpoint `POST /api/reports/send` híbrido (Resend REST API + fallback simulado offline).
+- `src/components/SendReportEmailPanel.tsx`, `src/components/ShareImpactModal.tsx`, `src/components/CuidaSimplesApp.tsx`, `src/components/AddVolunteerModal.tsx`, `src/components/DashboardHome.tsx`, `src/components/QuickLogCard.tsx` — Interface de download de PDF, envio por e-mail e terminologia de relatórios de impacto.
+- `docs/spec.md`, `docs/charter.md`, `README.md`, `docs/prompts.md`, `docs/prompts_renato.md` — Atualização de especificação e auditoria.
+
+### Validação Executada
+- [x] `npm run typecheck` aprovado
+- [x] `npm run build` aprovado
+- [x] Teste manual de download de PDF e envio de e-mail validado em `http://localhost:3000`
+- [x] Conformidade 100% dados sintéticos e trava LGPD/ECA verificada
+
+---
+
 ## Template para Próximos Prompts da Equipe Agitatron
 
 > **Instrução:** copie o bloco abaixo a cada nova iteração com IA e preencha todos os campos antes do commit.

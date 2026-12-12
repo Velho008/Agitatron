@@ -346,7 +346,7 @@ function detectEixoFromText(textLower: string): Eixo {
     return 'educacao_infantil';
   }
   if (
-    /(mulheres|qualificação|renda|empreendedorismo|psicossocial|certificado|prestação de contas|parceiro|doador|família)/i.test(
+    /(mulheres|qualificação|renda|empreendedorismo|psicossocial|certificado|relat[óo]rio|boletim|parceiro|doador|família)/i.test(
       textLower
     )
   ) {
@@ -375,7 +375,7 @@ function findMatchingTask(textLower: string, tasks: Task[]): Task | null {
       pattern: /mulheres|qualifica[çc][ãa]o|renda|psicossocial/i,
       matchTitle: /qualifica[çc][ãa]o|mulheres/i,
     },
-    { pattern: /presta[çc][ãa]o|contas|parceiros/i, matchTitle: /presta[çc][ãa]o/i },
+    { pattern: /relat[óo]rio|boletim|parceiros/i, matchTitle: /relat[óo]rio/i },
   ];
 
   for (const entry of keywordMap) {
@@ -567,7 +567,7 @@ export function parseQuickLogDeterministic(
 }
 
 /**
- * Motor Determinístico Local para Compartilhamento e Prestação de Contas.
+ * Motor Determinístico Local para Compartilhamento e Envio de Relatórios.
  */
 export function generateShareOutputsDeterministic(
   tasks: Task[],
@@ -630,7 +630,7 @@ export function generateShareOutputsDeterministic(
     .join('\n');
 
   const rawBoletim = [
-    `BOLETIM EXECUTIVO DE PRESTAÇÃO DE CONTAS — PROGRAMA QUEM AMA CUIDA`,
+    `BOLETIM EXECUTIVO DE IMPACTO SOCIAL — PROGRAMA QUEM AMA CUIDA`,
     `Data: ${dateStr} | Recife/PE`,
     `------------------------------------------------------------------`,
     `1. INDICADORES CONSOLIDADOS DE IMPACTO`,

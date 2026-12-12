@@ -10,7 +10,11 @@ import KanbanBoard from '@/components/KanbanBoard';
 import ShareImpactView from '@/components/ShareImpactModal';
 import TaskFormModal, { TaskFormData } from '@/components/TaskFormModal';
 import VolunteerLoadBar from '@/components/VolunteerLoadBar';
-import { BUSINESS_RULES, createInitialAppState } from '@/data/syntheticData';
+import {
+  BUSINESS_RULES,
+  SYNTHETIC_VOLUNTEERS,
+  createInitialAppState,
+} from '@/data/syntheticData';
 import {
   applyAlertResolution,
   computeVolunteerMetrics,
@@ -85,12 +89,24 @@ export default function CuidaSimplesApp() {
       if (saved) {
         const parsed = JSON.parse(saved) as AppState;
         if (parsed && Array.isArray(parsed.tasks) && Array.isArray(parsed.volunteers)) {
-          // Garante prioridade padrão caso existam dados legados
+          // Garante prioridade padrão e e-mail sintético caso existam dados legados
           const normalizedTasks = parsed.tasks.map((t) => ({
             ...t,
             prioridade: t.prioridade ?? 'Média',
           }));
-          setState({ ...parsed, tasks: normalizedTasks });
+          const volunteersWithEmail = parsed.volunteers.map((v) => {
+            if (v.email) return v;
+            const match = SYNTHETIC_VOLUNTEERS.find((sv) => sv.id === v.id);
+            return {
+              ...v,
+              email: match?.email ?? `${v.id}@demo.cuidasimples.org`,
+            };
+          });
+          setState({
+            ...parsed,
+            tasks: normalizedTasks,
+            volunteers: volunteersWithEmail,
+          });
         }
       }
     } catch {
@@ -421,9 +437,16 @@ export default function CuidaSimplesApp() {
   // Adição manual de voluntário
   function handleAddVolunteer(data: NewVolunteerData) {
     const nowMs = Date.now();
+    const slug = data.nome
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '.')
+      .replace(/^\.+|\.+$/g, '');
     const newVolunteer: Volunteer = {
       id: `vol-manual-${nowMs}`,
       nome: data.nome,
+      email: data.email?.trim() || `${slug || 'voluntario'}@demo.cuidasimples.org`,
       papel: data.papel,
       especialidade: data.papel,
       eixos: [data.eixoPrincipal],
@@ -606,6 +629,14 @@ export default function CuidaSimplesApp() {
           <ShareImpactView
             isLoading={isGeneratingShare}
             outputs={shareOutputs}
+            volunteers={state.volunteers}
+            metrics={{
+              totalBeneficiaries,
+              completedTasks: state.tasks.filter((t) => t.status === 'concluido').length,
+              totalTasks: state.tasks.length,
+              criticalAlertsCount: criticalAlerts.length,
+              horasPoupadasIA: state.horasPoupadasIA,
+            }}
             hasManualEdit={shareHasManualEdit}
             onManualEdit={() => setShareHasManualEdit(true)}
             onRegenerate={() => void refreshShareOutputs(true)}

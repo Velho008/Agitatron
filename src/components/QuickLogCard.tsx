@@ -159,7 +159,7 @@ export default function QuickLogCard({
               </span>
             )}
             <span className="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium">
-              Texto higienizado salvo para prestação de contas
+              Texto higienizado salvo para os relatórios de impacto
             </span>
           </div>
 
